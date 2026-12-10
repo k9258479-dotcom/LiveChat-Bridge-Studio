@@ -1,0 +1,2093 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Optional: Paste your Meta Domain Verification meta tag below when using a custom domain -->
+    <!-- <meta name="facebook-domain-verification" content="YOUR_VERIFICATION_CODE" /> -->
+    <title>Customer Support Desk - Live Assistance</title>
+    <meta name="description" content="Connect with our official customer support team for instant assistance, app onboarding, and account inquiries.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+        .chat-gradient-bg {
+            background: linear-gradient(145deg, #d7e5ff 0%, #99beff 52%, #b5d1ff 100%);
+        }
+        @keyframes pulseDot {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .typing-dot {
+            animation: pulseDot 1.3s infinite ease-in-out;
+        }
+        .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+        .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-msg {
+            animation: slideUpFade 0.28s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 antialiased selection:bg-blue-600 selection:text-white">
+
+    <!-- =====================================================================
+         INITIALIZATION LOADER (Non-blocking static fallback for crawlers)
+    ====================================================================== -->
+    <div id="app-loader" class="fixed inset-0 z-50 bg-white flex flex-col items-center justify-center p-6 text-center">
+        <div class="w-12 h-12 rounded-2xl bg-[#1D5CE6] text-white flex items-center justify-center shadow-lg mb-3 animate-pulse">
+            <i data-lucide="headphones" class="w-6 h-6"></i>
+        </div>
+        <h1 class="text-base font-bold text-slate-900">Customer Support Desk</h1>
+        <p class="text-xs font-medium text-slate-500 mt-1">Connecting you with an available support specialist...</p>
+    </div>
+
+    <!-- =====================================================================
+         VIEW 1: PUBLIC CUSTOMER SUPPORT PAGE (Shown when ?c=<id> is in URL)
+    ====================================================================== -->
+    <div id="customer-view" class="hidden min-h-screen flex flex-col bg-white">
+        <!-- Admin Preview Return Banner (Only visible when previewing from Admin) -->
+        <div id="preview-mode-bar" class="hidden bg-slate-900 text-white px-4 py-2.5 text-xs flex items-center justify-between gap-3 sticky top-0 z-40">
+            <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-semibold">Live Preview</span>
+                <span class="text-slate-300 hidden sm:inline">Ito ang eksaktong makikita ng visitor kapag binuksan nila ang generated link.</span>
+            </div>
+            <button onclick="exitCustomerPreview()" class="px-3 py-1 rounded-lg bg-white text-slate-900 font-semibold hover:bg-slate-100 transition-colors cursor-pointer">
+                ← Back to Dashboard
+            </button>
+        </div>
+
+        <!-- Clean Top Navigation Bar -->
+        <header class="w-full bg-white border-b border-slate-100 px-5 sm:px-10 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div id="cust-top-icon" class="w-8 h-8 rounded-lg bg-[#1D5CE6] text-white flex items-center justify-center shadow-xs">
+                    <i data-lucide="message-square" class="w-4 h-4"></i>
+                </div>
+                <span id="cust-brand-name" class="font-bold text-slate-900 text-base tracking-tight">Customer Support</span>
+            </div>
+            <div class="flex items-center gap-2 text-xs text-slate-500 bg-slate-50 border border-slate-200/80 px-3 py-1.5 rounded-full">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span class="font-medium text-slate-700">Support Online 24/7</span>
+            </div>
+        </header>
+
+        <!-- Main Split-Screen Support Layout -->
+        <main class="flex-1 grid grid-cols-1 lg:grid-cols-2">
+            <!-- Left Column: Hero Messaging -->
+            <section class="flex flex-col justify-center px-6 sm:px-14 lg:px-20 py-10 lg:py-16 bg-white">
+                <div class="max-w-md mx-auto lg:mx-0">
+                    <div id="cust-hero-icon" class="w-12 h-12 rounded-2xl bg-[#1D5CE6] text-white flex items-center justify-center shadow-md mb-6">
+                        <i data-lucide="headphones" class="w-6 h-6"></i>
+                    </div>
+                    <p id="cust-eyebrow" class="text-[11px] font-bold tracking-widest uppercase text-slate-400 mb-2">
+                        CHAT WITH OUR SUPPORT TEAM
+                    </p>
+                    <h1 id="cust-headline" class="text-4xl sm:text-5xl font-extrabold text-slate-900 tracking-tight mb-4">
+                        Hello!
+                    </h1>
+                    <p id="cust-subtext" class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                        Get instant, personalized support with our live chat desk. Tap the button in the chat window to connect with our team or access the official app.
+                    </p>
+
+                    <!-- Trust & Privacy Footer Badges (Helps Meta Crawler Trust Score) -->
+                    <div class="mt-8 pt-6 border-t border-slate-100 flex flex-wrap items-center gap-4 text-[11px] text-slate-400">
+                        <span class="flex items-center gap-1.5">
+                            <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-500"></i>
+                            Verified Support Channel
+                        </span>
+                        <span class="flex items-center gap-1.5">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 text-blue-500"></i>
+                            Avg. response: &lt; 1 min
+                        </span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Column: Interactive LiveChat Widget Card -->
+            <section class="chat-gradient-bg flex items-center justify-center p-4 sm:p-8 lg:p-12">
+                <div class="w-full max-w-[385px] bg-[#F7F8FA] rounded-[28px] shadow-2xl border border-white/80 overflow-hidden flex flex-col min-h-[550px]">
+                    <!-- Chat Top Controls & Floating Agent Pill -->
+                    <div class="px-4 pt-4 pb-2">
+                        <div class="flex items-center justify-between text-slate-500 mb-2">
+                            <button onclick="replayCustomerChat()" title="Restart Chat" class="p-2 rounded-full hover:bg-slate-200/70 transition-colors cursor-pointer">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            </button>
+                            <span class="text-[11px] font-medium text-slate-400">Live Desk</span>
+                            <button onclick="replayCustomerChat()" title="Options" class="p-2 rounded-full hover:bg-slate-200/70 transition-colors cursor-pointer">
+                                <i data-lucide="more-horizontal" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+
+                        <!-- Agent Profile Card -->
+                        <div class="mx-auto w-fit bg-white rounded-2xl px-4 py-2.5 shadow-sm border border-slate-100 flex items-center gap-3">
+                            <div class="relative">
+                                <div id="cust-agent-avatar" class="w-10 h-10 rounded-full bg-[#1D5CE6] text-white flex items-center justify-center font-bold text-sm shadow-xs">
+                                    <i data-lucide="headset" class="w-5 h-5"></i>
+                                </div>
+                                <span class="w-3 h-3 rounded-full bg-emerald-500 border-2 border-white absolute -top-0.5 -right-0.5"></span>
+                            </div>
+                            <div class="pr-2">
+                                <div id="cust-agent-name" class="text-sm font-bold text-slate-900 leading-tight">Customer Support</div>
+                                <div id="cust-agent-title" class="text-[11px] text-slate-500 font-medium">Product Expert</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Auto-Reply Conversation Stream -->
+                    <div id="cust-messages-box" class="flex-1 px-4 py-4 space-y-3 overflow-y-auto max-h-[280px]">
+                        <!-- Populated sequentially via JS -->
+                    </div>
+
+                    <!-- Timestamp Divider -->
+                    <div class="px-4 py-1 flex items-center gap-3">
+                        <div class="h-px bg-slate-200 flex-1"></div>
+                        <span id="cust-timestamp" class="text-[10px] font-semibold text-slate-400 uppercase">JUST NOW</span>
+                        <div class="h-px bg-slate-200 flex-1"></div>
+                    </div>
+
+                    <!-- Bottom Welcome & Action CTA Card -->
+                    <div class="p-4 pt-2 space-y-3">
+                        <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200/80">
+                            <div class="flex items-start gap-2.5 mb-3.5">
+                                <div id="cust-mini-badge" class="w-6 h-6 rounded-full bg-[#1D5CE6] text-white flex items-center justify-center shrink-0 mt-0.5">
+                                    <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                                </div>
+                                <p id="cust-welcome-card-text" class="text-xs sm:text-[13px] text-slate-700 leading-relaxed font-medium">
+                                    Welcome! Tap the button below to continue with our support team.
+                                </p>
+                            </div>
+
+                            <!-- Primary CTA Button (Fires Meta Pixel + Passes fbclid/fbc + Redirects) -->
+                            <a id="cust-cta-btn" href="#" onclick="handleCustomerCtaClick(event)"
+                               class="w-full py-3 px-4 rounded-xl bg-[#1D5CE6] hover:opacity-95 active:scale-[0.99] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer">
+                                <span id="cust-cta-label">Get App</span>
+                            </a>
+                        </div>
+
+                        <!-- Interactive Quick Reply Input -->
+                        <form onsubmit="handleVisitorSendMessage(event)" class="bg-white rounded-xl border border-slate-200/90 px-3 py-2 flex items-center gap-2 shadow-2xs">
+                            <input id="cust-quick-input" type="text" placeholder="Write a message..."
+                                   class="flex-1 text-xs text-slate-700 placeholder:text-slate-400 focus:outline-none bg-transparent">
+                            <button type="submit" id="cust-quick-send-btn" class="text-[#1D5CE6] hover:opacity-80 p-1 cursor-pointer">
+                                <i data-lucide="send" class="w-4 h-4"></i>
+                            </button>
+                        </form>
+
+                        <div class="text-center text-[10px] text-slate-400 font-medium">
+                            Official Support Desk
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         VIEW 2: ADMIN DASHBOARD & META-COMPLIANT LINK GENERATOR
+    ====================================================================== -->
+    <div id="admin-view" class="hidden min-h-screen flex flex-col">
+        <!-- Top Admin Navbar -->
+        <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-[#1D5CE6] text-white flex items-center justify-center shadow-sm">
+                        <i data-lucide="sparkles" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">LiveChat Bridge Studio</h1>
+                            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold uppercase tracking-wide">v2 Meta-Safe</span>
+                        </div>
+                        <p class="text-xs text-slate-500">Compliant Support Link Generator + Meta Pixel &amp; <code class="font-mono text-blue-600">fbclid</code> Attribution</p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                    <button onclick="openCampaignEditor(null)"
+                            class="px-4 py-2.5 rounded-xl bg-[#1D5CE6] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 shadow-sm transition-all cursor-pointer">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>Create New Link</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Dashboard Content -->
+        <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+            <!-- Meta Ads Compliance & Domain Tip Banner -->
+            <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start gap-3">
+                    <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                        <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    </div>
+                    <div class="text-xs text-slate-700 space-y-1">
+                        <p class="font-bold text-slate-900">Built-in Meta Policy Guard + <code class="font-mono text-blue-700">fbclid</code> Attribution</p>
+                        <p class="text-slate-600 leading-relaxed">
+                            Para hindi ma-reject ang Meta Ads mo under <em>"Social Casino / Gambling"</em>: gumamit ng sariling custom domain (iwasan ang <code class="bg-white px-1 rounded">.vercel.app</code> sa domain verification) at siguruhing <strong>100% Green / Policy-Safe</strong> ang chat copy mo bago i-publish.
+                        </p>
+                    </div>
+                </div>
+                <button onclick="seedCompliantCampaign()"
+                        class="px-3.5 py-2 rounded-xl bg-white hover:bg-blue-50 text-[#1D5CE6] border border-blue-200 text-xs font-bold shrink-0 shadow-2xs cursor-pointer">
+                    + Generate Meta-Safe Template
+                </button>
+            </div>
+
+            <!-- Stats Overview Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
+                    <div class="text-xs font-medium text-slate-500 mb-1">Active Links</div>
+                    <div id="stat-total-links" class="text-2xl font-extrabold text-slate-900">0</div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
+                    <div class="text-xs font-medium text-slate-500 mb-1">Total PageViews</div>
+                    <div id="stat-total-views" class="text-2xl font-extrabold text-[#1D5CE6]">0</div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
+                    <div class="text-xs font-medium text-slate-500 mb-1">Total Button Clicks</div>
+                    <div id="stat-total-clicks" class="text-2xl font-extrabold text-emerald-600">0</div>
+                </div>
+                <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs">
+                    <div class="text-xs font-medium text-slate-500 mb-1">Meta <code class="font-mono text-[11px]">fbclid</code> Hits</div>
+                    <div id="stat-total-fbclid" class="text-2xl font-extrabold text-indigo-600">0</div>
+                </div>
+            </div>
+
+            <!-- Dashboard View Tabs: Generated Links vs. Live Visitor Traffic & Telemetry Log -->
+            <div class="flex items-center gap-2 border-b border-slate-200 pb-1">
+                <button id="tab-btn-links" onclick="switchDashboardTab('links')"
+                        class="px-4 py-2 rounded-xl bg-[#1D5CE6] text-white text-xs font-bold flex items-center gap-2 shadow-2xs transition-all cursor-pointer">
+                    <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                    <span>Generated Support Links</span>
+                </button>
+                <button id="tab-btn-traffic" onclick="switchDashboardTab('traffic')"
+                        class="px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer">
+                    <i data-lucide="activity" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    <span>Live Visitor &amp; Crawler Logs</span>
+                    <span id="traffic-log-badge" class="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-extrabold">0</span>
+                </button>
+            </div>
+
+            <!-- Generated Links List Card -->
+            <div id="panel-links-list" class="bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <h2 class="font-bold text-slate-900 text-sm sm:text-base">Your Generated Support Links</h2>
+                    <div class="relative w-full sm:w-64">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input id="search-campaigns" type="text" oninput="renderCampaignList()" placeholder="Search link or button label..."
+                               class="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <!-- Empty State -->
+                <div id="empty-campaigns-state" class="hidden py-14 px-6 text-center">
+                    <div class="w-12 h-12 rounded-2xl bg-blue-50 text-[#1D5CE6] flex items-center justify-center mx-auto mb-3">
+                        <i data-lucide="link" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="font-bold text-slate-900 text-base">No Generated Links Yet</h3>
+                    <p class="text-xs text-slate-500 max-w-md mx-auto mt-1 mb-5">
+                        Gumawa ng Meta-safe customer support link na may custom auto-reply, editable button (<strong>Get App</strong>, <strong>Start the chat</strong>, <strong>Install</strong>, <strong>Sign Up</strong>), at Meta Pixel <code class="font-mono">fbclid</code> tracking.
+                    </p>
+                    <div class="flex flex-wrap items-center justify-center gap-2.5">
+                        <button onclick="openCampaignEditor(null)" class="px-4 py-2.5 rounded-xl bg-[#1D5CE6] hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">
+                            + Create Your First Link
+                        </button>
+                        <button onclick="seedCompliantCampaign()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+                            Load Meta-Compliant Sample
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Links Table / List -->
+                <div id="campaigns-container" class="divide-y divide-slate-100">
+                    <!-- Rendered dynamically from Firestore -->
+                </div>
+            </div>
+
+            <!-- Live Visitor Traffic & Crawler Telemetry Log Table -->
+            <div id="panel-traffic-logs" class="hidden bg-white rounded-2xl border border-slate-200/90 shadow-2xs overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h2 class="font-bold text-slate-900 text-sm sm:text-base flex items-center gap-2">
+                            <span>Visitor Traffic &amp; Bot/ISP Telemetry</span>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Live Stream
+                            </span>
+                        </h2>
+                        <p class="text-[11px] text-slate-500 mt-0.5">Real-time GeoIP, Device/OS, ISP/Data-Center detection, at crawler diagnostics para sa lahat ng generated links mo.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="traffic-filter-decision" onchange="renderTrafficLogsTable()" class="px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none">
+                            <option value="ALL">All Decisions</option>
+                            <option value="ALLOWED">Standard User (Target Flow)</option>
+                            <option value="CRAWLER">Meta / Crawler / Datacenter</option>
+                        </select>
+                        <button onclick="simulateSampleTrafficLogs()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+                            + Simulate Sample Traffic
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[820px]">
+                        <thead>
+                            <tr class="bg-slate-50/90 border-b border-slate-200/80 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                <th class="py-3 px-4">Time</th>
+                                <th class="py-3 px-4">Geo</th>
+                                <th class="py-3 px-4">Visitor</th>
+                                <th class="py-3 px-4">IP</th>
+                                <th class="py-3 px-4">Network</th>
+                                <th class="py-3 px-4">Decision</th>
+                                <th class="py-3 px-4">Diagnostic Reason</th>
+                            </tr>
+                        </thead>
+                        <tbody id="traffic-logs-tbody" class="divide-y divide-slate-100 text-xs">
+                            <!-- Populated dynamically from Firestore visit_logs -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         MODAL: CREATE / EDIT LINK + META POLICY CHECKER + LIVE PREVIEW
+    ====================================================================== -->
+    <div id="editor-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+        <div class="bg-white w-full max-w-6xl rounded-3xl shadow-2xl border border-slate-200 overflow-hidden my-auto flex flex-col max-h-[94vh]">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                <div class="flex items-center gap-2.5">
+                    <span id="editor-mode-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-[#1D5CE6]">New Link</span>
+                    <h2 id="editor-modal-title" class="font-extrabold text-slate-900 text-base sm:text-lg">Generate Support Link</h2>
+                </div>
+                <button onclick="closeCampaignEditor()" class="p-2 rounded-xl hover:bg-slate-200/70 text-slate-500 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Modal Body: Left Form + Right Live Preview & Policy Guard -->
+            <div class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-12">
+                <!-- Left Configuration Form (7 cols) -->
+                <div class="lg:col-span-7 p-5 sm:p-6 space-y-6 border-b lg:border-b-0 lg:border-r border-slate-100">
+
+                    <!-- 1. Campaign Name & Generated URL Slug -->
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">1. Link Identity &amp; Generated URL</h3>
+                            <button type="button" onclick="applyCompliantCopyPreset()" class="text-[11px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg cursor-pointer">
+                                ✨ Auto-Fill Meta-Safe Support Copy
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Campaign Label (Internal)</label>
+                                <input type="text" id="form-campaign-name" placeholder="e.g. App Support Desk PH"
+                                       class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Link ID / Custom Slug</label>
+                                <div class="flex gap-1.5">
+                                    <input type="text" id="form-slug" oninput="sanitizeSlugInput()" placeholder="20036233"
+                                           class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono">
+                                    <button type="button" onclick="regenerateRandomSlug()" title="Generate Random 8-Digit ID"
+                                            class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold shrink-0 cursor-pointer">
+                                        <i data-lucide="shuffle" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
+                            <span class="text-slate-500 shrink-0">Shareable URL:</span>
+                            <code id="form-generated-url" class="text-[#1D5CE6] font-mono font-semibold truncate"></code>
+                        </div>
+                    </div>
+
+                    <!-- 2. CTA Button, Redirect Link & Meta Pixel (fbclid) -->
+                    <div class="bg-blue-50/60 border border-blue-200/80 rounded-2xl p-4 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                <span class="w-5 h-5 rounded-md bg-[#1D5CE6] text-white flex items-center justify-center text-xs font-bold">∞</span>
+                                <span>2. CTA Button, Link &amp; Meta Pixel (<code class="font-mono text-xs">fbclid</code>)</span>
+                            </h3>
+                            <span class="text-[11px] font-semibold text-blue-700">Button Conversion</span>
+                        </div>
+
+                        <!-- Button Presets -->
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Button Text (Select Preset or Type Custom)</label>
+                            <div class="flex flex-wrap gap-1.5 mb-2">
+                                <button type="button" onclick="applyCtaPreset('Get App')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Get App</button>
+                                <button type="button" onclick="applyCtaPreset('Start the chat')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Start the chat</button>
+                                <button type="button" onclick="applyCtaPreset('Install')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Install</button>
+                                <button type="button" onclick="applyCtaPreset('Sign Up')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Sign Up</button>
+                                <button type="button" onclick="applyCtaPreset('Contact Support')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-xs font-semibold text-slate-700 cursor-pointer">Contact Support</button>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div class="sm:col-span-2">
+                                    <input type="text" id="form-cta-label" oninput="updateEditorPreview()" placeholder="Get App"
+                                           class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium">
+                                </div>
+                                <div class="flex items-center gap-2 bg-white border border-slate-300 rounded-xl px-2.5 py-1.5">
+                                    <input type="color" id="form-brand-color" value="#1D5CE6" oninput="updateEditorPreview()" class="w-7 h-7 rounded cursor-pointer border-0 bg-transparent">
+                                    <span id="form-color-hex" class="text-xs font-mono text-slate-600">#1D5CE6</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Button Destination Link -->
+                        <div>
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="block text-xs font-semibold text-slate-700">Button Destination Link (Redirect URL)</label>
+                                <span id="url-safety-pill" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">✓ URL Safe</span>
+                            </div>
+                            <input type="url" id="form-redirect-url" oninput="updateEditorPreview()" placeholder="https://your-clean-onboarding-page.com"
+                                   class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono">
+                            <div id="url-safety-feedback" class="hidden mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 space-y-1"></div>
+                            <p class="text-[11px] text-slate-500 mt-1">
+                                Tip: Sinusundan (ni-crawl) din ng Meta Ads bot ang link na ito—gumamit ng HTTPS custom domain at iwasan ang direct <code class="bg-white px-1 rounded">.apk</code> o raw casino links.
+                            </p>
+                        </div>
+
+                        <!-- Meta Pixel ID & Event -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Meta Pixel ID (Dataset ID)</label>
+                                <input type="text" id="form-pixel-id" placeholder="e.g. 123456789012345" oninput="updateEditorPreview()"
+                                       class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Button Conversion Event</label>
+                                <select id="form-pixel-event" onchange="updateEditorPreview()" class="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    <option value="Lead">Lead (Recommended)</option>
+                                    <option value="CompleteRegistration">CompleteRegistration</option>
+                                    <option value="Contact">Contact</option>
+                                    <option value="Subscribe">Subscribe</option>
+                                    <option value="InitiateCheckout">InitiateCheckout</option>
+                                    <option value="Purchase">Purchase</option>
+                                    <option value="ViewContent">ViewContent</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Optional Value, Currency & Delay -->
+                        <div class="grid grid-cols-3 gap-2.5">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Event Value</label>
+                                <input type="number" step="0.01" id="form-pixel-value" placeholder="Optional" oninput="updateEditorPreview()"
+                                       class="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl font-mono">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Currency</label>
+                                <select id="form-pixel-currency" onchange="updateEditorPreview()" class="w-full px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-xl">
+                                    <option value="PHP">PHP (₱)</option>
+                                    <option value="USD">USD ($)</option>
+                                    <option value="SGD">SGD (S$)</option>
+                                    <option value="MYR">MYR (RM)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Beacon Delay (ms)</label>
+                                <input type="number" id="form-pixel-delay" value="350" min="150" max="1500" step="50"
+                                       class="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl font-mono">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Auto-Reply Chat Flow & Welcome Card -->
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">3. Auto-Reply Customer Service Messages</h3>
+                            <button type="button" onclick="addAutoReplyBubble()" class="text-xs font-bold text-[#1D5CE6] hover:underline flex items-center gap-1 cursor-pointer">
+                                <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Add Message Bubble
+                            </button>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Agent Name</label>
+                                <input type="text" id="form-agent-name" oninput="updateEditorPreview()" value="Customer Support"
+                                       class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Agent Role</label>
+                                <input type="text" id="form-agent-title" oninput="updateEditorPreview()" value="Product Expert"
+                                       class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            </div>
+                        </div>
+
+                        <div id="form-bubbles-list" class="space-y-2.5">
+                            <!-- Dynamic auto-reply bubble inputs -->
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Bottom Welcome Card Text (Above CTA Button)</label>
+                            <textarea id="form-welcome-card" rows="2" oninput="updateEditorPreview()"
+                                      class="w-full px-3.5 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- 4. Left Side Page Headlines -->
+                    <details class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                        <summary class="text-xs font-bold uppercase tracking-wider text-slate-600 cursor-pointer">4. Left Landing Page Text (Optional)</summary>
+                        <div class="mt-3 space-y-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Top Brand Label</label>
+                                    <input type="text" id="form-brand-name" oninput="updateEditorPreview()" value="Customer Support"
+                                           class="w-full px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-xl">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Eyebrow Subtitle</label>
+                                    <input type="text" id="form-eyebrow" oninput="updateEditorPreview()" value="CHAT WITH OUR SUPPORT TEAM"
+                                           class="w-full px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-xl">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Main Headline</label>
+                                <input type="text" id="form-headline" oninput="updateEditorPreview()" value="Hello!"
+                                       class="w-full px-3 py-1.5 text-sm bg-white border border-slate-300 rounded-xl">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Description Paragraph</label>
+                                <textarea id="form-subtext" rows="2" oninput="updateEditorPreview()"
+                                          class="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl"></textarea>
+                            </div>
+                        </div>
+                    </details>
+
+                    <!-- 5. Traffic Telemetry, Geo-Filter & Crawler Inspection Rules -->
+                    <details class="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                        <summary class="text-xs font-bold uppercase tracking-wider text-slate-600 cursor-pointer">5. Geo-Filter &amp; Crawler Telemetry Rules (Optional)</summary>
+                        <div class="mt-3 space-y-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Target Allowed Country Codes (CSV)</label>
+                                    <input type="text" id="form-allowed-geos" placeholder="e.g. PH (Leave blank for All Countries)" value="PH"
+                                           class="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl font-mono uppercase">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Non-Target / Crawler Action</label>
+                                    <select id="form-crawler-action" class="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl">
+                                        <option value="neutral_support">Serve Clean Customer Support Desk (Recommended)</option>
+                                        <option value="log_only">Allow &amp; Log Telemetry Only</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <p class="text-[11px] text-slate-500">
+                                Bawat visitor na magbubukas ng link ay automatic na nire-record ang <strong>Time, Geo Country, Device/OS, IP, ISP/Datacenter Network, Decision, at Diagnostic Reason</strong> sa Live Visitor Logs tab.
+                            </p>
+                        </div>
+                    </details>
+                </div>
+
+                <!-- Right Live Preview + Meta Policy Guard + fbclid Simulator (5 cols) -->
+                <div class="lg:col-span-5 chat-gradient-bg p-5 flex flex-col items-center justify-between gap-4">
+                    <!-- Real-Time Meta Ads Policy Safety Scanner -->
+                    <div id="policy-scanner-box" class="w-full max-w-[360px] bg-white/95 backdrop-blur-xs rounded-2xl p-3.5 shadow-md border border-emerald-200 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <span id="policy-status-title" class="text-xs font-extrabold text-emerald-700 flex items-center gap-1.5">
+                                <i data-lucide="shield-check" class="w-4 h-4"></i>
+                                Meta Ads Policy Check: SAFE
+                            </span>
+                            <span id="policy-score-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">0 Risk Items</span>
+                        </div>
+                        <p id="policy-status-desc" class="text-[11px] text-slate-600 leading-relaxed">
+                            Clean customer support phrasing &amp; safe destination link detected.
+                        </p>
+                        <div id="policy-flagged-words" class="hidden flex flex-wrap gap-1 pt-1"></div>
+                    </div>
+
+                    <!-- Mini Chat Card Preview -->
+                    <div class="w-full max-w-[340px] bg-[#F7F8FA] rounded-[24px] shadow-xl border border-white/80 overflow-hidden">
+                        <div class="p-3.5 text-center border-b border-slate-200/60 bg-white/60">
+                            <div class="inline-flex items-center gap-2.5 bg-white px-3.5 py-2 rounded-2xl shadow-2xs border border-slate-100">
+                                <div id="prev-agent-avatar" class="w-8 h-8 rounded-full bg-[#1D5CE6] text-white flex items-center justify-center text-xs font-bold">
+                                    <i data-lucide="headset" class="w-4 h-4"></i>
+                                </div>
+                                <div class="text-left">
+                                    <div id="prev-agent-name" class="text-xs font-bold text-slate-900">Customer Support</div>
+                                    <div id="prev-agent-title" class="text-[10px] text-slate-500">Product Expert</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="prev-messages-box" class="p-3.5 space-y-2.5 max-h-[210px] overflow-y-auto">
+                            <!-- Preview bubbles -->
+                        </div>
+
+                        <div class="p-3.5 pt-1">
+                            <div class="bg-white rounded-2xl p-3.5 shadow-xs border border-slate-200/80">
+                                <div class="flex items-start gap-2 mb-3">
+                                    <div id="prev-mini-badge" class="w-5 h-5 rounded-full bg-[#1D5CE6] text-white flex items-center justify-center shrink-0 mt-0.5">
+                                        <i data-lucide="user" class="w-3 h-3"></i>
+                                    </div>
+                                    <p id="prev-welcome-card" class="text-xs text-slate-700 leading-relaxed font-medium">
+                                        Welcome! Tap the button below to continue with our support team.
+                                    </p>
+                                </div>
+                                <button type="button" id="prev-cta-btn" onclick="simulateFbclidButtonClick()"
+                                        class="w-full py-2.5 px-4 rounded-xl bg-[#1D5CE6] hover:opacity-95 active:scale-[0.98] text-white font-semibold text-xs text-center shadow-sm cursor-pointer transition-all">
+                                    Get App
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live fbclid & Meta Pixel Button Payload Inspector -->
+                    <div class="w-full max-w-[360px] bg-slate-900 text-slate-100 rounded-2xl p-3.5 border border-slate-700 shadow-lg space-y-2 text-[11px]">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-emerald-400 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                                Button <code class="font-mono">fbclid</code> Attribution Tester
+                            </span>
+                            <button type="button" onclick="simulateFbclidButtonClick()" class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-semibold cursor-pointer">
+                                Test Click
+                            </button>
+                        </div>
+                        <div class="bg-slate-950/90 rounded-xl p-2.5 font-mono text-[10px] text-blue-300 overflow-x-auto space-y-1">
+                            <div><span class="text-slate-400">fbclid:</span> <span id="insp-fbclid" class="text-amber-300 break-all">IwAR3x9K8mN2pQ7vL4wZ1cR5tY8uI0oP3aS6dF9gH2jK</span></div>
+                            <div><span class="text-slate-400">_fbc:</span> <span id="insp-fbc" class="text-emerald-300 break-all">fb.1.1700000000000.IwAR3x9K...</span></div>
+                            <div><span class="text-slate-400">Redirect:</span> <span id="insp-redirect" class="text-sky-300 break-all">https://example.com/onboarding?fbclid=...</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+                <button type="button" onclick="closeCampaignEditor()" class="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-200/70 cursor-pointer">
+                    Cancel
+                </button>
+                <button type="button" id="save-campaign-btn" onclick="saveCampaign()"
+                        class="px-5 py-2.5 rounded-xl bg-[#1D5CE6] hover:bg-blue-700 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-sm cursor-pointer">
+                    <i data-lucide="check" class="w-4 h-4"></i>
+                    <span>Save &amp; Copy Generated Link</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Delete Confirmation Modal -->
+    <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-4">
+            <div class="flex items-center gap-3 text-rose-600">
+                <div class="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center shrink-0">
+                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-slate-900 text-sm">Delete Generated Link?</h3>
+                    <p class="text-xs text-slate-500">Visitors opening this link will no longer see your support page.</p>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeDeleteModal()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
+                <button id="confirm-delete-btn" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">Delete Link</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast-banner" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl items-center gap-2 border border-slate-700">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-message">Copied to clipboard!</span>
+    </div>
+
+    <!-- =====================================================================
+         FIREBASE BACKEND, META POLICY GUARD & fbclid ATTRIBUTION ENGINE
+    ====================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, onSnapshot, collection, increment } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-livechat-app';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let campaignsMap = {};
+        let visitLogsList = [];
+        let editingCampaignId = null;
+        let editorBubbles = [];
+        let activeCustomerCampaign = null;
+        let chatTimers = [];
+        let capturedAttribution = { fbclid: '', fbc: '', fbp: '' };
+        const SAMPLE_FBCLID = 'IwAR3x9K8mN2pQ7vL4wZ1cR5tY8uI0oP3aS6dF9gH2jK';
+
+        // =================================================================
+        // COOKIE & META ATTRIBUTION (fbclid / _fbc / _fbp) HELPERS
+        // =================================================================
+        function getCookieValue(name) {
+            const match = document.cookie.match(new RegExp('(?:^|; )' + name.replace(/([.$?*|{}()[\]\\/+^])/g, '\\$1') + '=([^;]*)'));
+            return match ? decodeURIComponent(match[1]) : '';
+        }
+
+        function setCookieValue(name, value, days = 90) {
+            try {
+                const expires = new Date(Date.now() + days * 864e5).toUTCString();
+                document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
+            } catch (e) {
+                // Ignore cookie restriction in sandboxed iframes
+            }
+        }
+
+        function captureAndSyncMetaAttribution() {
+            const params = new URLSearchParams(window.location.search);
+            const incomingFbclid = (params.get('fbclid') || '').trim();
+            let fbc = getCookieValue('_fbc');
+            let fbp = getCookieValue('_fbp');
+
+            if (!fbp) {
+                fbp = `fb.1.${Date.now()}.${Math.floor(1000000000 + Math.random() * 9000000000)}`;
+                setCookieValue('_fbp', fbp, 90);
+            }
+
+            if (incomingFbclid) {
+                fbc = `fb.1.${Date.now()}.${incomingFbclid}`;
+                setCookieValue('_fbc', fbc, 90);
+                capturedAttribution = { fbclid: incomingFbclid, fbc, fbp };
+            } else {
+                const extractedFromCookie = fbc && fbc.split('.').length >= 4 ? fbc.split('.').slice(3).join('.') : '';
+                capturedAttribution = {
+                    fbclid: capturedAttribution.fbclid || extractedFromCookie,
+                    fbc: fbc || '',
+                    fbp
+                };
+            }
+            return capturedAttribution;
+        }
+
+        // Meta Ads Restricted / Auto-Reject Keywords List (Gambling, Casino, & Misleading Claims)
+        const META_RESTRICTED_KEYWORDS = [
+            'casino', 'slot', 'slots', 'roulette', 'spin', 'free spin', 'jackpot',
+            'bet', 'betting', 'gamble', 'gambling', 'deposit', 'cashout', 'cash out',
+            'new player', 'player', 'free 399', 'free bonus', 'claim bonus', 'win money',
+            'real money', 'poker', 'baccarat', 'sabong', 'scatter', 'gcash free'
+        ];
+
+        const RISKY_URL_DOMAINS_AND_SHORTENERS = [
+            'bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'cutt.ly', 'rb.gy', 'is.gd', 'shorturl.at',
+            'vercel.app', 'netlify.app', 'herokuapp.com', 'pages.dev', 'blogspot.com', '000webhostapp.com'
+        ];
+
+        lucide.createIcons();
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const requestedCampaignId = urlParams.get('c');
+
+        // =================================================================
+        // META ADS POLICY KEYWORD & DESTINATION URL SCANNER
+        // =================================================================
+        function scanTextForMetaPolicyRisks(textBlock) {
+            const lower = (textBlock || '').toLowerCase();
+            const found = [];
+            META_RESTRICTED_KEYWORDS.forEach(kw => {
+                const regex = new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+                if (regex.test(lower)) {
+                    found.push(kw);
+                }
+            });
+            return found;
+        }
+
+        function scanDestinationUrlSafety(rawUrl) {
+            const urlStr = (rawUrl || '').trim();
+            const issues = [];
+            if (!urlStr || urlStr === '#') {
+                return [{ severity: 'warn', label: 'Empty URL', reason: 'Walang nakalagay na destination URL sa button.' }];
+            }
+
+            let parsed;
+            try {
+                parsed = new URL(urlStr);
+            } catch (e) {
+                return [{ severity: 'high', label: 'Invalid URL Format', reason: 'Dapat magsimula sa https:// ang destination link.' }];
+            }
+
+            if (parsed.protocol !== 'https:') {
+                issues.push({ severity: 'high', label: 'Not HTTPS', reason: 'Nire-reject ng Meta ang hindi secure (http://) na destination links.' });
+            }
+
+            const hostname = parsed.hostname.toLowerCase();
+            const fullLower = urlStr.toLowerCase();
+
+            // Check direct executable / APK file downloads
+            if (/\.(apk|exe|dmg|ipa|zip|rar)(\?|#|$)/i.test(parsed.pathname)) {
+                issues.push({ severity: 'high', label: 'Direct APK/File Download', reason: 'Auto-reject sa Meta Ads ang direct .apk/.exe download links sa button.' });
+            }
+
+            // Check URL shorteners & shared free subdomains
+            const matchedDomain = RISKY_URL_DOMAINS_AND_SHORTENERS.find(d => hostname === d || hostname.endsWith('.' + d));
+            if (matchedDomain) {
+                const isShortener = ['bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'cutt.ly', 'rb.gy', 'is.gd', 'shorturl.at'].includes(matchedDomain);
+                issues.push({
+                    severity: isShortener ? 'high' : 'warn',
+                    label: isShortener ? `URL Shortener (${matchedDomain})` : `Shared Subdomain (${matchedDomain})`,
+                    reason: isShortener
+                        ? 'Bawal sa Meta Ads ang third-party URL shorteners (Circumventing Systems).'
+                        : 'Mas mataas ang rejection rate ng free shared subdomains kumpara sa sariling custom domain.'
+                });
+            }
+
+            // Check IP address host
+            if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) {
+                issues.push({ severity: 'high', label: 'Raw IP Address URL', reason: 'Gumamit ng proper domain name sa halip na raw IP address.' });
+            }
+
+            // Check gambling/casino keywords inside the URL domain or path
+            META_RESTRICTED_KEYWORDS.forEach(kw => {
+                const cleanKw = kw.replace(/\s+/g, '');
+                if (fullLower.includes(cleanKw) || fullLower.includes(kw.replace(/\s+/g, '-'))) {
+                    issues.push({
+                        severity: 'high',
+                        label: `URL Keyword: "${kw}"`,
+                        reason: `May gaming/casino keyword ("${kw}") sa loob mismo ng destination URL.`
+                    });
+                }
+            });
+
+            return issues;
+        }
+
+        async function bootstrapApp() {
+            try {
+                if (firebaseConfig) {
+                    const app = initializeApp(firebaseConfig);
+                    auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                        currentUser = cred.user;
+                    } else {
+                        const cred = await signInAnonymously(auth);
+                        currentUser = cred.user;
+                    }
+                }
+            } catch (err) {
+                console.error("Firebase init error:", err);
+            }
+
+            if (requestedCampaignId) {
+                await loadPublicCampaign(requestedCampaignId);
+            } else {
+                initAdminDashboard();
+            }
+        }
+
+        function getCampaignsCollection() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'campaigns');
+        }
+        function getCampaignDoc(id) {
+            return doc(db, 'artifacts', appId, 'public', 'data', 'campaigns', id);
+        }
+        function getClickLogsCollection() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'click_logs');
+        }
+        function getVisitLogsCollection() {
+            return collection(db, 'artifacts', appId, 'public', 'data', 'visit_logs');
+        }
+
+        // =================================================================
+        // VISITOR TELEMETRY, GEOIP & CRAWLER DETECTION ENGINE
+        // =================================================================
+        function parseDeviceAndOS() {
+            const ua = navigator.userAgent || '';
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+            const deviceType = isMobile ? 'Mobile' : 'Desktop';
+            let os = 'unknown';
+            if (/Windows/i.test(ua)) os = 'windows';
+            else if (/Android/i.test(ua)) os = 'android';
+            else if (/iPhone|iPad|iPod/i.test(ua)) os = 'ios';
+            else if (/Mac OS X/i.test(ua)) os = 'macos';
+            else if (/Linux/i.test(ua)) os = 'linux';
+            return { deviceType, os, ua };
+        }
+
+        function maskIpAddress(ip) {
+            if (!ip) return '0.0.0.***';
+            if (ip.includes(':')) {
+                const parts = ip.split(':');
+                return parts.slice(0, 3).join(':') + ':***';
+            }
+            const parts = ip.split('.');
+            if (parts.length === 4) {
+                return `${parts[0]}.${parts[1]}.***.***`;
+            }
+            return ip;
+        }
+
+        function countryCodeToFlag(code) {
+            if (!code || code.length !== 2) return '🌐';
+            const upper = code.toUpperCase();
+            return String.fromCodePoint(...[...upper].map(c => 127397 + c.charCodeAt(0)));
+        }
+
+        async function detectVisitorTelemetry(campaign) {
+            const { deviceType, os, ua } = parseDeviceAndOS();
+            let ip = '136.158.37.50';
+            let country = 'Philippines';
+            let countryCode = 'PH';
+            let org = 'Standard Residential ISP';
+            let isDatacenter = false;
+
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 1800);
+                const res = await fetch('https://ipapi.co/json/', { signal: controller.signal });
+                clearTimeout(timeoutId);
+                if (res.ok) {
+                    const geo = await res.json();
+                    if (geo.ip) ip = geo.ip;
+                    if (geo.country_name) country = geo.country_name;
+                    if (geo.country_code) countryCode = geo.country_code;
+                    if (geo.org) org = geo.org;
+                }
+            } catch (e) {
+                // Fallback if offline or blocked by adblocker
+            }
+
+            const lowerUa = ua.toLowerCase();
+            const lowerOrg = (org || '').toLowerCase();
+            const isMetaBot = /facebookexternalhit|facebot|meta-externalagent|instagram/i.test(lowerUa) ||
+                              /facebook|meta platforms/i.test(lowerOrg);
+            const isGeneralBot = /bot|crawler|spider|headless|lighthouse|python|curl|wget/i.test(lowerUa);
+            isDatacenter = isMetaBot || /amazon|aws|google cloud|microsoft|azure|digitalocean|linode|vultr|hetzner|ovh/i.test(lowerOrg);
+
+            const allowedGeosRaw = (campaign.allowedGeos || '').trim().toUpperCase();
+            const allowedList = allowedGeosRaw ? allowedGeosRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+            const geoAllowed = allowedList.length === 0 || allowedList.includes(countryCode.toUpperCase());
+
+            let networkLabel = 'Standard ISP';
+            let networkType = 'isp';
+            let decision = 'Target Flow';
+            let decisionType = 'allow';
+            let reason = `[Verified Traffic] Passed Geo (${countryCode}) & ISP checks`;
+
+            if (isMetaBot) {
+                networkLabel = 'Meta/Facebook Crawler (DC)';
+                networkType = 'bot';
+                decision = 'Support Desk';
+                decisionType = 'bot';
+                reason = '[Crawler Detected] Meta/Facebook User-Agent or ASN matched';
+            } else if (isGeneralBot || isDatacenter) {
+                networkLabel = isDatacenter ? `Cloud / Datacenter (${org.slice(0, 18)})` : 'Automated Bot UA';
+                networkType = 'bot';
+                decision = 'Support Desk';
+                decisionType = 'bot';
+                reason = '[Bot/DC Filter] Non-residential datacenter or bot signature';
+            } else if (!geoAllowed) {
+                networkLabel = `Standard ISP (${countryCode})`;
+                networkType = 'geo_mismatch';
+                decision = 'Support Desk';
+                decisionType = 'bot';
+                reason = `[Geo Filter] Visitor country (${countryCode}) outside target (${allowedList.join(',')})`;
+            } else {
+                networkLabel = org ? org.replace(/^AS\d+\s+/i, '').slice(0, 24) : 'Standard ISP';
+            }
+
+            return {
+                campaignId: campaign.id || 'unknown',
+                timestamp: Date.now(),
+                country,
+                countryCode,
+                flag: countryCodeToFlag(countryCode),
+                deviceType,
+                os,
+                ip,
+                maskedIp: maskIpAddress(ip),
+                networkLabel,
+                networkType,
+                decision,
+                decisionType,
+                reason
+            };
+        }
+
+        // =================================================================
+        // MODE 1: PUBLIC CUSTOMER VIEW (?c=campaignId)
+        // =================================================================
+        async function loadPublicCampaign(campaignId) {
+            let data = null;
+
+            if (db && currentUser) {
+                try {
+                    const snap = await getDoc(getCampaignDoc(campaignId));
+                    if (snap.exists()) {
+                        data = { id: snap.id, ...snap.data() };
+                        updateDoc(getCampaignDoc(campaignId), { views: increment(1) }).catch(() => {});
+
+                        // Record real-time visitor telemetry log in background
+                        detectVisitorTelemetry(data).then(telemetry => {
+                            addDoc(getVisitLogsCollection(), telemetry).catch(() => {});
+                        });
+                    }
+                } catch (err) {
+                    console.error("Error fetching campaign:", err);
+                }
+            }
+
+            document.getElementById('app-loader').classList.add('hidden');
+
+            if (!data) {
+                document.body.innerHTML = `
+                    <div class="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-6 text-center">
+                        <div class="w-14 h-14 rounded-2xl bg-slate-200 text-slate-500 flex items-center justify-center mb-4">
+                            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+                        </div>
+                        <h1 class="text-xl font-bold text-slate-900">Support Channel Unavailable</h1>
+                        <p class="text-sm text-slate-500 mt-1 max-w-sm">This support link may have been updated or no longer exists.</p>
+                        <a href="${window.location.pathname}" class="mt-5 px-4 py-2 rounded-xl bg-[#1D5CE6] text-white text-xs font-semibold">Open Link Studio</a>
+                    </div>
+                `;
+                return;
+            }
+
+            renderCustomerPage(data, false);
+        }
+
+        function renderCustomerPage(campaign, isPreviewMode = false) {
+            activeCustomerCampaign = campaign;
+            const attr = captureAndSyncMetaAttribution();
+
+            document.getElementById('admin-view').classList.add('hidden');
+            document.getElementById('customer-view').classList.remove('hidden');
+
+            if (isPreviewMode) {
+                document.getElementById('preview-mode-bar').classList.remove('hidden');
+            } else {
+                document.getElementById('preview-mode-bar').classList.add('hidden');
+                if (campaign.pixelId) {
+                    injectAndFireMetaPixel(campaign.pixelId, 'PageView', attr);
+                }
+            }
+
+            const color = campaign.brandColor || '#1D5CE6';
+            document.title = `${campaign.brandName || 'Customer Support'} - Live Assistance`;
+
+            document.getElementById('cust-brand-name').textContent = campaign.brandName || 'Customer Support';
+            document.getElementById('cust-eyebrow').textContent = campaign.eyebrow || 'CHAT WITH OUR SUPPORT TEAM';
+            document.getElementById('cust-headline').textContent = campaign.headline || 'Hello!';
+            document.getElementById('cust-subtext').textContent = campaign.subtext || '';
+            document.getElementById('cust-agent-name').textContent = campaign.agentName || 'Customer Support';
+            document.getElementById('cust-agent-title').textContent = campaign.agentTitle || 'Product Expert';
+            document.getElementById('cust-welcome-card-text').textContent = campaign.welcomeCardText || '';
+            document.getElementById('cust-cta-label').textContent = campaign.ctaLabel || 'Get App';
+
+            document.getElementById('cust-top-icon').style.backgroundColor = color;
+            document.getElementById('cust-hero-icon').style.backgroundColor = color;
+            document.getElementById('cust-agent-avatar').style.backgroundColor = color;
+            document.getElementById('cust-mini-badge').style.backgroundColor = color;
+            document.getElementById('cust-cta-btn').style.backgroundColor = color;
+            document.getElementById('cust-quick-send-btn').style.color = color;
+
+            const finalDestUrl = buildDestinationUrlWithParams(campaign.redirectUrl, attr);
+            const ctaBtn = document.getElementById('cust-cta-btn');
+            ctaBtn.href = finalDestUrl;
+            if (attr.fbclid) ctaBtn.dataset.fbclid = attr.fbclid;
+            if (attr.fbc) ctaBtn.dataset.fbc = attr.fbc;
+
+            lucide.createIcons();
+            window.replayCustomerChat();
+        }
+
+        function buildDestinationUrlWithParams(baseUrl, attrOverride = null) {
+            if (!baseUrl || baseUrl === '#') return '#';
+            const attr = attrOverride || captureAndSyncMetaAttribution();
+            try {
+                const dest = new URL(baseUrl);
+                const incoming = new URLSearchParams(window.location.search);
+
+                if (attr.fbclid && !dest.searchParams.has('fbclid')) {
+                    dest.searchParams.set('fbclid', attr.fbclid);
+                }
+                if (attr.fbc && !dest.searchParams.has('fbc')) {
+                    dest.searchParams.set('fbc', attr.fbc);
+                }
+
+                ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'].forEach(param => {
+                    if (incoming.has(param) && !dest.searchParams.has(param)) {
+                        dest.searchParams.set(param, incoming.get(param));
+                    }
+                });
+                return dest.toString();
+            } catch (e) {
+                return baseUrl;
+            }
+        }
+
+        window.replayCustomerChat = function() {
+            chatTimers.forEach(t => clearTimeout(t));
+            chatTimers = [];
+
+            const campaign = activeCustomerCampaign;
+            if (!campaign) return;
+
+            const box = document.getElementById('cust-messages-box');
+            const color = campaign.brandColor || '#1D5CE6';
+            const bubbles = Array.isArray(campaign.bubbles) && campaign.bubbles.length > 0
+                ? campaign.bubbles
+                : [{ text: 'Hello. How may I help you?', includeLink: false }];
+
+            document.getElementById('cust-timestamp').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            box.innerHTML = '';
+
+            let delayAccumulator = 0;
+            const stepDelay = 750;
+
+            bubbles.forEach((b) => {
+                const showTypingTimer = setTimeout(() => {
+                    removeTypingIndicator(box);
+                    box.insertAdjacentHTML('beforeend', createTypingHTML(color));
+                    box.scrollTop = box.scrollHeight;
+                }, delayAccumulator);
+                chatTimers.push(showTypingTimer);
+
+                delayAccumulator += stepDelay;
+
+                const showMsgTimer = setTimeout(() => {
+                    removeTypingIndicator(box);
+                    box.insertAdjacentHTML('beforeend', createChatBubbleHTML(b.text, b.includeLink, campaign.redirectUrl, color));
+                    box.scrollTop = box.scrollHeight;
+                }, delayAccumulator);
+                chatTimers.push(showMsgTimer);
+
+                delayAccumulator += 250;
+            });
+        };
+
+        window.handleVisitorSendMessage = function(e) {
+            e.preventDefault();
+            const input = document.getElementById('cust-quick-input');
+            const msg = input.value.trim();
+            if (!msg || !activeCustomerCampaign) return;
+
+            input.value = '';
+            const box = document.getElementById('cust-messages-box');
+            const color = activeCustomerCampaign.brandColor || '#1D5CE6';
+
+            box.insertAdjacentHTML('beforeend', `
+                <div class="flex justify-end animate-msg">
+                    <div class="rounded-2xl rounded-br-sm px-4 py-2.5 text-[13px] text-white max-w-[80%] shadow-xs" style="background-color: ${color}">
+                        ${escapeHTML(msg)}
+                    </div>
+                </div>
+            `);
+            box.scrollTop = box.scrollHeight;
+
+            setTimeout(() => {
+                box.insertAdjacentHTML('beforeend', createTypingHTML(color));
+                box.scrollTop = box.scrollHeight;
+                setTimeout(() => {
+                    removeTypingIndicator(box);
+                    const reply = `Thank you for reaching out! Please tap the "${activeCustomerCampaign.ctaLabel || 'Get App'}" button below to continue with our specialist.`;
+                    box.insertAdjacentHTML('beforeend', createChatBubbleHTML(reply, false, '', color));
+                    box.scrollTop = box.scrollHeight;
+                }, 700);
+            }, 250);
+        };
+
+        window.handleCustomerCtaClick = function(e) {
+            if (!activeCustomerCampaign) return;
+            const c = activeCustomerCampaign;
+            const attr = captureAndSyncMetaAttribution();
+
+            if (db && currentUser && c.id) {
+                const updatePayload = {
+                    clicks: increment(1),
+                    lastClickedAt: Date.now()
+                };
+                if (attr.fbclid) {
+                    updatePayload.fbclidClicks = increment(1);
+                    updatePayload.lastFbclid = attr.fbclid;
+                }
+                updateDoc(getCampaignDoc(c.id), updatePayload).catch(() => {});
+
+                if (attr.fbclid) {
+                    addDoc(getClickLogsCollection(), {
+                        campaignId: c.id,
+                        ctaLabel: c.ctaLabel || 'Get App',
+                        fbclid: attr.fbclid,
+                        fbc: attr.fbc || '',
+                        fbp: attr.fbp || '',
+                        timestamp: Date.now()
+                    }).catch(() => {});
+                }
+            }
+
+            if (c.pixelId && typeof window.fbq === 'function') {
+                const ev = c.pixelEvent || 'Lead';
+                const eventPayload = {
+                    content_name: c.ctaLabel || 'Get App',
+                    campaign_id: c.id
+                };
+                if (attr.fbclid) eventPayload.fbclid = attr.fbclid;
+                if (attr.fbc) eventPayload.fbc = attr.fbc;
+                if (attr.fbp) eventPayload.fbp = attr.fbp;
+                if (c.pixelValue && Number(c.pixelValue) > 0) {
+                    eventPayload.value = Number(c.pixelValue);
+                    eventPayload.currency = c.pixelCurrency || 'PHP';
+                }
+
+                window.fbq('track', ev, eventPayload, {
+                    eventID: `cta_${c.id}_${Date.now()}`
+                });
+            }
+
+            const destUrl = buildDestinationUrlWithParams(c.redirectUrl, attr);
+            const delayMs = Math.max(150, Number(c.pixelDelay) || 350);
+            if (destUrl && destUrl !== '#') {
+                e.preventDefault();
+                setTimeout(() => {
+                    window.location.href = destUrl;
+                }, delayMs);
+            } else {
+                e.preventDefault();
+                showToast('No destination URL configured yet.');
+            }
+        };
+
+        function injectAndFireMetaPixel(pixelId, initialEvent = 'PageView', attr = null) {
+            if (!pixelId || !/^\d{10,20}$/.test(pixelId.trim())) return;
+            const attribution = attr || captureAndSyncMetaAttribution();
+            try {
+                if (!window.fbq) {
+                    const n = window.fbq = function() {
+                        n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+                    };
+                    if (!window._fbq) window._fbq = n;
+                    n.push = n;
+                    n.loaded = true;
+                    n.version = '2.0';
+                    n.queue = [];
+
+                    const scriptEl = document.createElement('script');
+                    scriptEl.async = true;
+                    scriptEl.src = 'https://connect.facebook.net/en_US/fbevents.js';
+                    const firstScript = document.getElementsByTagName('script')[0];
+                    if (firstScript && firstScript.parentNode) {
+                        firstScript.parentNode.insertBefore(scriptEl, firstScript);
+                    } else {
+                        document.head.appendChild(scriptEl);
+                    }
+                }
+                const initData = {};
+                if (attribution.fbc) initData.fbc = attribution.fbc;
+                if (attribution.fbp) initData.fbp = attribution.fbp;
+
+                window.fbq('init', pixelId.trim(), initData);
+                if (initialEvent) {
+                    const pvParams = {};
+                    if (attribution.fbclid) pvParams.fbclid = attribution.fbclid;
+                    if (attribution.fbc) pvParams.fbc = attribution.fbc;
+                    window.fbq('track', initialEvent, pvParams);
+                }
+            } catch (err) {
+                console.error('Meta Pixel error:', err);
+            }
+        }
+
+        // =================================================================
+        // MODE 2: ADMIN DASHBOARD & REALTIME FIRESTORE SYNC
+        // =================================================================
+        function initAdminDashboard() {
+            document.getElementById('app-loader').classList.add('hidden');
+            document.getElementById('customer-view').classList.add('hidden');
+            document.getElementById('admin-view').classList.remove('hidden');
+
+            if (!db || !currentUser) return;
+
+            onSnapshot(getCampaignsCollection(), (snapshot) => {
+                campaignsMap = {};
+                snapshot.forEach((docSnap) => {
+                    campaignsMap[docSnap.id] = { id: docSnap.id, ...docSnap.data() };
+                });
+                renderCampaignList();
+            }, (error) => {
+                console.error("Firestore onSnapshot error:", error);
+                showToast("Database sync error. Please refresh.");
+            });
+
+            onSnapshot(getVisitLogsCollection(), (snapshot) => {
+                const logs = [];
+                snapshot.forEach((docSnap) => {
+                    logs.push({ id: docSnap.id, ...docSnap.data() });
+                });
+                visitLogsList = logs.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 100);
+                document.getElementById('traffic-log-badge').textContent = visitLogsList.length;
+                renderTrafficLogsTable();
+            }, (error) => {
+                console.error("Visit logs onSnapshot error:", error);
+            });
+        }
+
+        window.switchDashboardTab = function(tabName) {
+            const linksBtn = document.getElementById('tab-btn-links');
+            const trafficBtn = document.getElementById('tab-btn-traffic');
+            const linksPanel = document.getElementById('panel-links-list');
+            const trafficPanel = document.getElementById('panel-traffic-logs');
+
+            if (tabName === 'traffic') {
+                linksBtn.className = 'px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer';
+                trafficBtn.className = 'px-4 py-2 rounded-xl bg-[#1D5CE6] text-white text-xs font-bold flex items-center gap-2 shadow-2xs transition-all cursor-pointer';
+                linksPanel.classList.add('hidden');
+                trafficPanel.classList.remove('hidden');
+                renderTrafficLogsTable();
+            } else {
+                linksBtn.className = 'px-4 py-2 rounded-xl bg-[#1D5CE6] text-white text-xs font-bold flex items-center gap-2 shadow-2xs transition-all cursor-pointer';
+                trafficBtn.className = 'px-4 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold flex items-center gap-2 transition-all cursor-pointer';
+                trafficPanel.classList.add('hidden');
+                linksPanel.classList.remove('hidden');
+            }
+            lucide.createIcons();
+        };
+
+        window.renderTrafficLogsTable = function() {
+            const tbody = document.getElementById('traffic-logs-tbody');
+            if (!tbody) return;
+            const filterVal = document.getElementById('traffic-filter-decision')?.value || 'ALL';
+
+            const filtered = visitLogsList.filter(item => {
+                if (filterVal === 'ALLOWED') return item.decisionType === 'allow';
+                if (filterVal === 'CRAWLER') return item.decisionType !== 'allow';
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-12 px-4 text-center text-slate-500">
+                            <p class="font-semibold text-slate-700 text-xs">No visitor telemetry logs recorded yet.</p>
+                            <p class="text-[11px] mt-1">Kapag may bumisita sa generated link mo (?c=...), automatic na lalabas dito ang Geo, IP, ISP, at Crawler diagnostics.</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(log => {
+                const timeStr = new Date(log.timestamp || Date.now()).toLocaleTimeString([], {
+                    hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit'
+                });
+                const isBotOrBlocked = log.decisionType !== 'allow';
+
+                const networkPillClass = isBotOrBlocked
+                    ? 'bg-pink-50 text-pink-700 border border-pink-200'
+                    : 'bg-rose-50/70 text-rose-700 border border-rose-200/80';
+
+                const decisionPillClass = isBotOrBlocked
+                    ? 'bg-rose-50 text-rose-600 border border-rose-200'
+                    : 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+
+                return `
+                    <tr class="hover:bg-slate-50/90 transition-colors">
+                        <td class="py-3.5 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">${escapeHTML(timeStr)}</td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center gap-1.5 font-medium text-slate-800">
+                                <span class="text-base leading-none">${escapeHTML(log.flag || '🌐')}</span>
+                                <span>${escapeHTML(log.country || 'Unknown')}</span>
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">
+                            <span class="font-medium text-slate-700">${escapeHTML(log.deviceType || 'Desktop')}</span> / ${escapeHTML(log.os || 'unknown')}
+                            <span class="text-slate-400">· ${escapeHTML(log.maskedIp || '')}</span>
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                                <code class="px-2 py-1 rounded-md bg-slate-100 text-slate-700 font-mono text-[11px] max-w-[145px] truncate">${escapeHTML(log.ip || '')}</code>
+                                <button onclick="copyTextToClipboard('${escapeHTML(log.ip || '')}', 'IP address copied!')" title="Copy IP"
+                                        class="p-1 rounded hover:bg-slate-200/70 text-slate-400 hover:text-slate-700 cursor-pointer">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold ${networkPillClass}">
+                                ${escapeHTML(log.networkLabel || 'Standard ISP')}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            <span class="inline-flex items-center px-2.5 py-1 rounded-md text-[11px] font-bold ${decisionPillClass}">
+                                ${escapeHTML(log.decision || 'Target Flow')}
+                            </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-slate-600 text-[11px] max-w-xs truncate" title="${escapeHTML(log.reason || '')}">
+                            ${escapeHTML(log.reason || '')}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        };
+
+        window.simulateSampleTrafficLogs = async function() {
+            if (!db || !currentUser) return;
+            const now = Date.now();
+            const samples = [
+                {
+                    campaignId: '13515134',
+                    timestamp: now,
+                    country: 'Philippines',
+                    countryCode: 'PH',
+                    flag: '🇵🇭',
+                    deviceType: 'Mobile',
+                    os: 'android',
+                    ip: '136.158.37.50',
+                    maskedIp: '136.158.***.***',
+                    networkLabel: 'Standard ISP (Globe/PLDT)',
+                    networkType: 'isp',
+                    decision: 'Target Flow',
+                    decisionType: 'allow',
+                    reason: '[Verified Traffic] Passed Geo (PH) & ISP checks'
+                },
+                {
+                    campaignId: '13515134',
+                    timestamp: now - 45000,
+                    country: 'United States',
+                    countryCode: 'US',
+                    flag: '🇺🇸',
+                    deviceType: 'Desktop',
+                    os: 'unknown',
+                    ip: '2a03:2880:24ff:59::face',
+                    maskedIp: '2a03:2880:24ff:***',
+                    networkLabel: 'Meta/Facebook Crawler (DC)',
+                    networkType: 'bot',
+                    decision: 'Support Desk',
+                    decisionType: 'bot',
+                    reason: '[Crawler Detected] Meta/Facebook User-Agent matched'
+                }
+            ];
+
+            try {
+                for (const s of samples) {
+                    await addDoc(getVisitLogsCollection(), s);
+                }
+                showToast('Added sample visitor & crawler telemetry logs!');
+            } catch (err) {
+                console.error(err);
+            }
+        };
+
+        window.renderCampaignList = function() {
+            const container = document.getElementById('campaigns-container');
+            const emptyState = document.getElementById('empty-campaigns-state');
+            const searchQuery = (document.getElementById('search-campaigns').value || '').toLowerCase();
+
+            const allList = Object.values(campaignsMap).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+            let totalViews = 0;
+            let totalClicks = 0;
+            let totalFbclid = 0;
+            allList.forEach(c => {
+                totalViews += (c.views || 0);
+                totalClicks += (c.clicks || 0);
+                totalFbclid += (c.fbclidClicks || 0);
+            });
+            document.getElementById('stat-total-links').textContent = allList.length;
+            document.getElementById('stat-total-views').textContent = totalViews.toLocaleString();
+            document.getElementById('stat-total-clicks').textContent = totalClicks.toLocaleString();
+            document.getElementById('stat-total-fbclid').textContent = totalFbclid.toLocaleString();
+
+            const filtered = allList.filter(c =>
+                (c.campaignName || '').toLowerCase().includes(searchQuery) ||
+                (c.id || '').toLowerCase().includes(searchQuery) ||
+                (c.ctaLabel || '').toLowerCase().includes(searchQuery)
+            );
+
+            if (allList.length === 0) {
+                emptyState.classList.remove('hidden');
+                container.innerHTML = '';
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-xs text-slate-500">No matching links found for "${escapeHTML(searchQuery)}".</div>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(c => {
+                const shareUrl = getGeneratedShareUrl(c.id);
+                const views = c.views || 0;
+                const clicks = c.clicks || 0;
+                const fbclidClicks = c.fbclidClicks || 0;
+                const ctr = views > 0 ? ((clicks / views) * 100).toFixed(1) + '%' : '0%';
+                const hasPixel = Boolean(c.pixelId && c.pixelId.trim());
+
+                // Run policy check on saved campaign
+                const combinedText = [
+                    c.headline, c.subtext, c.welcomeCardText, c.ctaLabel,
+                    ...(Array.isArray(c.bubbles) ? c.bubbles.map(b => b.text) : [])
+                ].join(' ');
+                const textRisks = scanTextForMetaPolicyRisks(combinedText);
+                const urlRisks = scanDestinationUrlSafety(c.redirectUrl);
+                const totalRisks = textRisks.length + urlRisks.length;
+
+                return `
+                    <div class="p-5 hover:bg-slate-50/80 transition-colors flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div class="space-y-1.5 min-w-0 flex-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${escapeHTML(c.brandColor || '#1D5CE6')}"></span>
+                                <h3 class="font-bold text-slate-900 text-sm truncate">${escapeHTML(c.campaignName || 'Untitled Campaign')}</h3>
+                                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-mono text-[11px] font-semibold">?c=${escapeHTML(c.id)}</span>
+                                ${totalRisks === 0
+                                    ? `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold">✓ Copy &amp; URL Safe</span>`
+                                    : `<span class="px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-[10px] font-bold">⚠ ${totalRisks} Policy/URL Alert(s)</span>`
+                                }
+                                ${hasPixel
+                                    ? `<span class="px-2 py-0.5 rounded-full bg-blue-50 text-[#1D5CE6] border border-blue-200/70 text-[11px] font-semibold">∞ Pixel: ${escapeHTML(c.pixelEvent || 'Lead')}</span>`
+                                    : `<span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 text-[11px] font-medium">No Pixel</span>`
+                                }
+                                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-semibold">CTA: "${escapeHTML(c.ctaLabel || 'Get App')}"</span>
+                            </div>
+
+                            <div class="flex items-center gap-2 max-w-xl bg-slate-100/80 border border-slate-200/80 rounded-xl px-3 py-1.5">
+                                <i data-lucide="globe" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                <span class="text-xs font-mono text-slate-700 truncate flex-1">${escapeHTML(shareUrl)}</span>
+                                <button onclick="copyTextToClipboard('${escapeHTML(shareUrl)}', 'Generated link copied!')"
+                                        class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-[#1D5CE6] border border-slate-200 text-[11px] font-bold shadow-2xs shrink-0 cursor-pointer">
+                                    Copy Link
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between lg:justify-end gap-4 pt-2 lg:pt-0 border-t lg:border-t-0 border-slate-100">
+                            <div class="flex items-center gap-4 text-center px-2">
+                                <div>
+                                    <div class="text-sm font-extrabold text-slate-900">${views}</div>
+                                    <div class="text-[10px] font-semibold uppercase text-slate-400">Views</div>
+                                </div>
+                                <div>
+                                    <div class="text-sm font-extrabold text-emerald-600">${clicks}</div>
+                                    <div class="text-[10px] font-semibold uppercase text-slate-400">Clicks</div>
+                                </div>
+                                <div>
+                                    <div class="text-sm font-extrabold text-indigo-600">${fbclidClicks}</div>
+                                    <div class="text-[10px] font-semibold uppercase text-slate-400">fbclid</div>
+                                </div>
+                                <div>
+                                    <div class="text-sm font-extrabold text-slate-700">${ctr}</div>
+                                    <div class="text-[10px] font-semibold uppercase text-slate-400">CTR</div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="previewCampaignAsCustomer('${escapeHTML(c.id)}')"
+                                        class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                                    <span>Preview</span>
+                                </button>
+                                <button onclick="openCampaignEditor('${escapeHTML(c.id)}')"
+                                        class="px-3 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-[#1D5CE6] text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    <span>Edit</span>
+                                </button>
+                                <button onclick="promptDeleteCampaign('${escapeHTML(c.id)}')"
+                                        class="p-2 rounded-xl hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        };
+
+        // =================================================================
+        // CAMPAIGN EDITOR MODAL LOGIC
+        // =================================================================
+        function generate8DigitId() {
+            return Math.floor(10000000 + Math.random() * 90000000).toString();
+        }
+
+        function getGeneratedShareUrl(slug) {
+            const cleanSlug = (slug || '13515134').trim();
+            return `${window.location.origin}${window.location.pathname}?c=${encodeURIComponent(cleanSlug)}`;
+        }
+
+        window.openCampaignEditor = function(campaignId) {
+            editingCampaignId = campaignId;
+            document.getElementById('editor-modal').classList.remove('hidden');
+
+            if (campaignId && campaignsMap[campaignId]) {
+                const c = campaignsMap[campaignId];
+                document.getElementById('editor-modal-title').textContent = 'Edit Support Link';
+                document.getElementById('editor-mode-badge').textContent = 'Editing Existing';
+                document.getElementById('form-campaign-name').value = c.campaignName || '';
+                document.getElementById('form-slug').value = c.id;
+                document.getElementById('form-slug').disabled = true;
+                document.getElementById('form-pixel-id').value = c.pixelId || '';
+                document.getElementById('form-pixel-event').value = c.pixelEvent || 'Lead';
+                document.getElementById('form-pixel-value').value = c.pixelValue || '';
+                document.getElementById('form-pixel-currency').value = c.pixelCurrency || 'PHP';
+                document.getElementById('form-pixel-delay').value = c.pixelDelay || 350;
+                document.getElementById('form-cta-label').value = c.ctaLabel || 'Get App';
+                document.getElementById('form-brand-color').value = c.brandColor || '#1D5CE6';
+                document.getElementById('form-redirect-url').value = c.redirectUrl || '';
+                document.getElementById('form-welcome-card').value = c.welcomeCardText || '';
+                document.getElementById('form-agent-name').value = c.agentName || 'Customer Support';
+                document.getElementById('form-agent-title').value = c.agentTitle || 'Product Expert';
+                document.getElementById('form-brand-name').value = c.brandName || 'Customer Support';
+                document.getElementById('form-eyebrow').value = c.eyebrow || 'CHAT WITH OUR SUPPORT TEAM';
+                document.getElementById('form-headline').value = c.headline || 'Hello!';
+                document.getElementById('form-subtext').value = c.subtext || '';
+                document.getElementById('form-allowed-geos').value = c.allowedGeos !== undefined ? c.allowedGeos : 'PH';
+                document.getElementById('form-crawler-action').value = c.crawlerAction || 'neutral_support';
+                editorBubbles = Array.isArray(c.bubbles) ? JSON.parse(JSON.stringify(c.bubbles)) : [];
+            } else {
+                const newSlug = generate8DigitId();
+                document.getElementById('editor-modal-title').textContent = 'Create Meta-Safe Support Link';
+                document.getElementById('editor-mode-badge').textContent = 'New Link';
+                document.getElementById('form-campaign-name').value = `Customer Support Desk #${newSlug.slice(-4)}`;
+                document.getElementById('form-slug').value = newSlug;
+                document.getElementById('form-slug').disabled = false;
+                document.getElementById('form-pixel-id').value = '';
+                document.getElementById('form-pixel-event').value = 'Lead';
+                document.getElementById('form-pixel-value').value = '';
+                document.getElementById('form-pixel-currency').value = 'PHP';
+                document.getElementById('form-pixel-delay').value = 350;
+                document.getElementById('form-cta-label').value = 'Get App';
+                document.getElementById('form-brand-color').value = '#1D5CE6';
+                document.getElementById('form-redirect-url').value = 'https://example.com/onboarding';
+                document.getElementById('form-allowed-geos').value = 'PH';
+                document.getElementById('form-crawler-action').value = 'neutral_support';
+                applyCompliantCopyPreset(false);
+            }
+
+            renderEditorBubblesForm();
+            updateEditorPreview();
+            lucide.createIcons();
+        };
+
+        window.applyCompliantCopyPreset = function(notify = true) {
+            document.getElementById('form-brand-name').value = 'Customer Support';
+            document.getElementById('form-eyebrow').value = 'CHAT WITH OUR SUPPORT TEAM';
+            document.getElementById('form-headline').value = 'Hello!';
+            document.getElementById('form-subtext').value = 'Get instant, personalized support with our live chat desk. Tap the button in the chat window to connect with our team or access the official app.';
+            document.getElementById('form-agent-name').value = 'Customer Support';
+            document.getElementById('form-agent-title').value = 'Product Expert';
+            document.getElementById('form-welcome-card').value = 'Welcome! Tap the button below to continue with our support team.';
+            editorBubbles = [
+                { text: 'Hello. How may I help you?', includeLink: false },
+                { text: "It's nice to meet you! Tap the button below to continue.", includeLink: false }
+            ];
+            renderEditorBubblesForm();
+            updateEditorPreview();
+            if (notify) showToast('Applied 100% Meta-Compliant Support Copy!');
+        };
+
+        window.closeCampaignEditor = function() {
+            document.getElementById('editor-modal').classList.add('hidden');
+            editingCampaignId = null;
+        };
+
+        window.sanitizeSlugInput = function() {
+            const input = document.getElementById('form-slug');
+            input.value = input.value.replace(/[^a-zA-Z0-9_-]/g, '');
+            updateEditorPreview();
+        };
+
+        window.regenerateRandomSlug = function() {
+            if (editingCampaignId) return;
+            document.getElementById('form-slug').value = generate8DigitId();
+            updateEditorPreview();
+        };
+
+        window.applyCtaPreset = function(text) {
+            document.getElementById('form-cta-label').value = text;
+            updateEditorPreview();
+        };
+
+        function renderEditorBubblesForm() {
+            const list = document.getElementById('form-bubbles-list');
+            list.innerHTML = editorBubbles.map((b, idx) => `
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[11px] font-bold text-slate-500 uppercase">Auto-Reply Bubble #${idx + 1}</span>
+                        ${editorBubbles.length > 1 ? `
+                            <button type="button" onclick="removeAutoReplyBubble(${idx})" class="text-rose-500 hover:text-rose-700 text-xs font-semibold cursor-pointer">Remove</button>
+                        ` : ''}
+                    </div>
+                    <textarea rows="2" oninput="updateBubbleText(${idx}, this.value)"
+                              class="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">${escapeHTML(b.text)}</textarea>
+                    <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                        <input type="checkbox" ${b.includeLink ? 'checked' : ''} onchange="toggleBubbleLink(${idx}, this.checked)" class="accent-blue-600 rounded">
+                        <span>Append clickable Redirect URL inside this bubble</span>
+                    </label>
+                </div>
+            `).join('');
+        }
+
+        window.addAutoReplyBubble = function() {
+            editorBubbles.push({ text: 'Our specialist is ready to assist you. Tap the button below to continue.', includeLink: false });
+            renderEditorBubblesForm();
+            updateEditorPreview();
+        };
+
+        window.removeAutoReplyBubble = function(index) {
+            editorBubbles.splice(index, 1);
+            renderEditorBubblesForm();
+            updateEditorPreview();
+        };
+
+        window.updateBubbleText = function(index, value) {
+            if (editorBubbles[index]) {
+                editorBubbles[index].text = value;
+                updateEditorPreview();
+            }
+        };
+
+        window.toggleBubbleLink = function(index, checked) {
+            if (editorBubbles[index]) {
+                editorBubbles[index].includeLink = Boolean(checked);
+                updateEditorPreview();
+            }
+        };
+
+        window.updateEditorPreview = function() {
+            const slug = (document.getElementById('form-slug').value || '').trim();
+            document.getElementById('form-generated-url').textContent = getGeneratedShareUrl(slug);
+
+            const color = document.getElementById('form-brand-color').value || '#1D5CE6';
+            document.getElementById('form-color-hex').textContent = color.toUpperCase();
+
+            const agentName = document.getElementById('form-agent-name').value.trim() || 'Customer Support';
+            const agentTitle = document.getElementById('form-agent-title').value.trim() || 'Product Expert';
+            const welcomeCard = document.getElementById('form-welcome-card').value;
+            const ctaLabel = document.getElementById('form-cta-label').value.trim() || 'Get App';
+            const redirectUrl = document.getElementById('form-redirect-url').value.trim();
+            const headline = document.getElementById('form-headline').value.trim();
+            const subtext = document.getElementById('form-subtext').value.trim();
+
+            document.getElementById('prev-agent-name').textContent = agentName;
+            document.getElementById('prev-agent-title').textContent = agentTitle;
+            document.getElementById('prev-welcome-card').textContent = welcomeCard;
+            document.getElementById('prev-cta-btn').textContent = ctaLabel;
+
+            document.getElementById('prev-agent-avatar').style.backgroundColor = color;
+            document.getElementById('prev-mini-badge').style.backgroundColor = color;
+            document.getElementById('prev-cta-btn').style.backgroundColor = color;
+
+            // Update Policy Scanner UI (Copy + Destination URL)
+            const fullCopyToScan = [
+                headline, subtext, welcomeCard, ctaLabel,
+                ...editorBubbles.map(b => b.text)
+            ].join(' ');
+            const textRisks = scanTextForMetaPolicyRisks(fullCopyToScan);
+            const urlIssues = scanDestinationUrlSafety(redirectUrl);
+
+            // Update dedicated URL Safety Pill & Feedback Box
+            const urlPill = document.getElementById('url-safety-pill');
+            const urlFeedback = document.getElementById('url-safety-feedback');
+            const hasHighUrlRisk = urlIssues.some(i => i.severity === 'high');
+
+            if (urlIssues.length === 0) {
+                urlPill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+                urlPill.textContent = '✓ Destination URL Safe';
+                urlFeedback.classList.add('hidden');
+            } else {
+                urlPill.className = hasHighUrlRisk
+                    ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800'
+                    : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800';
+                urlPill.textContent = hasHighUrlRisk ? `⚠ ${urlIssues.length} URL Risk(s)` : `⚡ ${urlIssues.length} URL Tip`;
+                urlFeedback.className = hasHighUrlRisk
+                    ? 'mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-900 space-y-1'
+                    : 'mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 space-y-1';
+                urlFeedback.classList.remove('hidden');
+                urlFeedback.innerHTML = urlIssues.map(issue => `
+                    <div class="flex items-start gap-1.5">
+                        <span class="font-bold shrink-0">${issue.severity === 'high' ? '🚫' : '⚠️'} ${escapeHTML(issue.label)}:</span>
+                        <span>${escapeHTML(issue.reason)}</span>
+                    </div>
+                `).join('');
+            }
+
+            // Combined Policy Scanner Card
+            const totalRiskCount = textRisks.length + urlIssues.length;
+            const scannerBox = document.getElementById('policy-scanner-box');
+            const statusTitle = document.getElementById('policy-status-title');
+            const scoreBadge = document.getElementById('policy-score-badge');
+            const statusDesc = document.getElementById('policy-status-desc');
+            const flaggedWrap = document.getElementById('policy-flagged-words');
+
+            if (totalRiskCount === 0) {
+                scannerBox.className = 'w-full max-w-[360px] bg-white/95 backdrop-blur-xs rounded-2xl p-3.5 shadow-md border border-emerald-200 space-y-1.5';
+                statusTitle.className = 'text-xs font-extrabold text-emerald-700 flex items-center gap-1.5';
+                statusTitle.innerHTML = `<i data-lucide="shield-check" class="w-4 h-4"></i> Copy &amp; Destination URL: SAFE`;
+                scoreBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800';
+                scoreBadge.textContent = '0 Risk Items';
+                statusDesc.textContent = 'Clean customer support phrasing at safe HTTPS destination link ang nakita. Ready for Meta Ads!';
+                flaggedWrap.classList.add('hidden');
+            } else {
+                scannerBox.className = 'w-full max-w-[360px] bg-white/95 backdrop-blur-xs rounded-2xl p-3.5 shadow-md border border-rose-300 space-y-1.5';
+                statusTitle.className = 'text-xs font-extrabold text-rose-700 flex items-center gap-1.5';
+                statusTitle.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4"></i> Policy &amp; Link Check: ${totalRiskCount} Alert(s)`;
+                scoreBadge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800';
+                scoreBadge.textContent = `${totalRiskCount} Flagged`;
+                statusDesc.textContent = 'Ayusin ang mga sumusunod sa chat text o destination URL para maiwasan ang Meta Ads rejection:';
+                flaggedWrap.classList.remove('hidden');
+
+                const badges = [
+                    ...textRisks.map(w => `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-mono text-[10px] font-bold">Text: ${escapeHTML(w)}</span>`),
+                    ...urlIssues.map(u => `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-mono text-[10px] font-bold">URL: ${escapeHTML(u.label)}</span>`)
+                ];
+                flaggedWrap.innerHTML = badges.join('');
+            }
+
+            // Update fbclid Attribution Tester
+            const activeFbclid = capturedAttribution.fbclid || SAMPLE_FBCLID;
+            const simFbc = `fb.1.${Date.now()}.${activeFbclid}`;
+            const finalSimRedirect = buildDestinationUrlWithParams(redirectUrl || 'https://example.com/onboarding', {
+                fbclid: activeFbclid,
+                fbc: simFbc
+            });
+            document.getElementById('insp-fbclid').textContent = activeFbclid;
+            document.getElementById('insp-fbc').textContent = simFbc;
+            document.getElementById('insp-redirect').textContent = finalSimRedirect;
+
+            const prevBox = document.getElementById('prev-messages-box');
+            prevBox.innerHTML = editorBubbles.map(b => createChatBubbleHTML(b.text, b.includeLink, redirectUrl, color)).join('');
+            lucide.createIcons();
+        };
+
+        window.simulateFbclidButtonClick = function() {
+            const activeFbclid = capturedAttribution.fbclid || SAMPLE_FBCLID;
+            const pixelEvent = document.getElementById('form-pixel-event').value || 'Lead';
+            const ctaLabel = document.getElementById('form-cta-label').value || 'Get App';
+            const simFbc = `fb.1.${Date.now()}.${activeFbclid}`;
+            setCookieValue('_fbc', simFbc, 90);
+            updateEditorPreview();
+            showToast(`Button "${ctaLabel}" captured fbclid & fired Meta "${pixelEvent}"!`);
+        };
+
+        window.saveCampaign = async function() {
+            if (!db || !currentUser) {
+                showToast('Cloud database not ready yet.');
+                return;
+            }
+
+            const slug = (document.getElementById('form-slug').value || '').trim();
+            if (!slug) {
+                showToast('Please enter a valid Link Slug / ID.');
+                return;
+            }
+
+            if (!editingCampaignId && campaignsMap[slug]) {
+                showToast(`Link ID "${slug}" already exists! Choose another ID.`);
+                return;
+            }
+
+            const saveBtn = document.getElementById('save-campaign-btn');
+            saveBtn.disabled = true;
+
+            const existing = editingCampaignId ? campaignsMap[editingCampaignId] : null;
+            const payload = {
+                campaignName: document.getElementById('form-campaign-name').value.trim() || `Support Desk ${slug}`,
+                pixelId: document.getElementById('form-pixel-id').value.trim(),
+                pixelEvent: document.getElementById('form-pixel-event').value,
+                pixelValue: document.getElementById('form-pixel-value').value.trim(),
+                pixelCurrency: document.getElementById('form-pixel-currency').value,
+                pixelDelay: Number(document.getElementById('form-pixel-delay').value) || 350,
+                ctaLabel: document.getElementById('form-cta-label').value.trim() || 'Get App',
+                brandColor: document.getElementById('form-brand-color').value || '#1D5CE6',
+                redirectUrl: document.getElementById('form-redirect-url').value.trim() || 'https://example.com/onboarding',
+                welcomeCardText: document.getElementById('form-welcome-card').value,
+                agentName: document.getElementById('form-agent-name').value.trim() || 'Customer Support',
+                agentTitle: document.getElementById('form-agent-title').value.trim() || 'Product Expert',
+                brandName: document.getElementById('form-brand-name').value.trim() || 'Customer Support',
+                eyebrow: document.getElementById('form-eyebrow').value.trim(),
+                headline: document.getElementById('form-headline').value.trim(),
+                subtext: document.getElementById('form-subtext').value.trim(),
+                allowedGeos: document.getElementById('form-allowed-geos').value.trim().toUpperCase(),
+                crawlerAction: document.getElementById('form-crawler-action').value,
+                bubbles: editorBubbles,
+                views: existing ? (existing.views || 0) : 0,
+                clicks: existing ? (existing.clicks || 0) : 0,
+                fbclidClicks: existing ? (existing.fbclidClicks || 0) : 0,
+                updatedAt: Date.now()
+            };
+
+            try {
+                await setDoc(getCampaignDoc(slug), payload);
+                closeCampaignEditor();
+                const fullLink = getGeneratedShareUrl(slug);
+                copyTextToClipboard(fullLink, 'Saved & Generated Link Copied!');
+            } catch (err) {
+                console.error("Save error:", err);
+                showToast('Error saving link. Please try again.');
+            } finally {
+                saveBtn.disabled = false;
+            }
+        };
+
+        window.seedCompliantCampaign = async function() {
+            if (!db || !currentUser) return;
+            const sampleId = '13515134';
+            const samplePayload = {
+                campaignName: 'Official App & Support Desk (Meta-Safe)',
+                pixelId: '',
+                pixelEvent: 'Lead',
+                pixelValue: '',
+                pixelCurrency: 'PHP',
+                pixelDelay: 350,
+                ctaLabel: 'Get App',
+                brandColor: '#1D5CE6',
+                redirectUrl: 'https://example.com/onboarding',
+                welcomeCardText: 'Welcome! Tap the button below to continue with our support team.',
+                agentName: 'Customer Support',
+                agentTitle: 'Product Expert',
+                brandName: 'Customer Support',
+                eyebrow: 'CHAT WITH OUR SUPPORT TEAM',
+                headline: 'Hello!',
+                subtext: 'Get instant, personalized support with our live chat desk. Tap the button in the chat window to connect with our team or access the official app.',
+                bubbles: [
+                    { text: 'Hello. How may I help you?', includeLink: false },
+                    { text: "It's nice to meet you! Tap the button below to continue.", includeLink: false }
+                ],
+                views: 1,
+                clicks: 0,
+                fbclidClicks: 0,
+                updatedAt: Date.now()
+            };
+
+            try {
+                await setDoc(getCampaignDoc(sampleId), samplePayload);
+                showToast('Meta-Safe Support Link (13515134) created!');
+            } catch (err) {
+                console.error("Seed error:", err);
+            }
+        };
+
+        window.previewCampaignAsCustomer = function(id) {
+            const c = campaignsMap[id];
+            if (!c) return;
+            renderCustomerPage(c, true);
+        };
+
+        window.exitCustomerPreview = function() {
+            chatTimers.forEach(t => clearTimeout(t));
+            document.getElementById('customer-view').classList.add('hidden');
+            document.getElementById('admin-view').classList.remove('hidden');
+        };
+
+        // =================================================================
+        // DELETE CONFIRMATION MODAL
+        // =================================================================
+        let pendingDeleteId = null;
+        window.promptDeleteCampaign = function(id) {
+            pendingDeleteId = id;
+            document.getElementById('delete-modal').classList.remove('hidden');
+            document.getElementById('confirm-delete-btn').onclick = async () => {
+                if (!pendingDeleteId || !db) return;
+                try {
+                    await deleteDoc(getCampaignDoc(pendingDeleteId));
+                    showToast('Support link deleted.');
+                } catch (err) {
+                    showToast('Could not delete link.');
+                }
+                closeDeleteModal();
+            };
+        };
+
+        window.closeDeleteModal = function() {
+            pendingDeleteId = null;
+            document.getElementById('delete-modal').classList.add('hidden');
+        };
+
+        // =================================================================
+        // UI & CHAT BUBBLE HELPERS
+        // =================================================================
+        function createChatBubbleHTML(text, includeLink, redirectUrl, color) {
+            const safeText = escapeHTML(text || '').replace(/\n/g, '<br>');
+            const linkHTML = (includeLink && redirectUrl && redirectUrl !== '#')
+                ? `<div class="mt-1.5"><a href="${escapeHTML(redirectUrl)}" target="_blank" rel="noopener noreferrer" class="underline break-all font-medium text-blue-600 hover:text-blue-800">${escapeHTML(redirectUrl)}</a></div>`
+                : '';
+
+            return `
+                <div class="flex items-start gap-2.5 animate-msg">
+                    <div class="w-6 h-6 rounded-full text-white flex items-center justify-center shrink-0 mt-1 shadow-2xs" style="background-color: ${color}">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    </div>
+                    <div class="bg-white rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-xs sm:text-[13px] text-slate-800 shadow-2xs border border-slate-100 leading-relaxed max-w-[85%]">
+                        ${safeText}
+                        ${linkHTML}
+                    </div>
+                </div>
+            `;
+        }
+
+        function createTypingHTML(color) {
+            return `
+                <div class="typing-indicator flex items-start gap-2.5">
+                    <div class="w-6 h-6 rounded-full text-white flex items-center justify-center shrink-0 mt-1" style="background-color: ${color}">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    </div>
+                    <div class="bg-white rounded-2xl rounded-tl-sm px-4 py-3 shadow-2xs border border-slate-100 flex items-center gap-1">
+                        <span class="typing-dot w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                        <span class="typing-dot w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                        <span class="typing-dot w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function removeTypingIndicator(container) {
+            const existing = container.querySelector('.typing-indicator');
+            if (existing) existing.remove();
+        }
+
+        function escapeHTML(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        window.copyTextToClipboard = function(text, customToast) {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            tempInput.style.position = 'fixed';
+            tempInput.style.opacity = '0';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast(customToast || 'Copied to clipboard!');
+            } catch (err) {
+                showToast('Could not copy automatically.');
+            }
+            document.body.removeChild(tempInput);
+        };
+
+        let toastTimeout = null;
+        window.showToast = function(msg) {
+            const banner = document.getElementById('toast-banner');
+            document.getElementById('toast-message').textContent = msg;
+            banner.classList.remove('hidden');
+            banner.classList.add('flex');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                banner.classList.add('hidden');
+                banner.classList.remove('flex');
+            }, 3000);
+        };
+
+        // Start App
+        bootstrapApp();
+    </script>
+</body>
+</html>

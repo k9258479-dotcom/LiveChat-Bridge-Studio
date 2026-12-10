@@ -1,0 +1,244 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'k9258479@gmail.com'
+      );
+    }
+
+    // --- Entity Validation Helpers ---
+    function isValidBubbleList(bubbles) {
+      return bubbles is list &&
+        bubbles.size() <= 10 &&
+        (
+          bubbles.size() == 0 ||
+          (
+            bubbles[0] is map &&
+            bubbles[0].keys().hasAll(['text', 'includeLink']) &&
+            bubbles[0].keys().hasOnly(['text', 'includeLink']) &&
+            bubbles[0].text is string &&
+            bubbles[0].text.size() <= 500 &&
+            bubbles[0].includeLink is bool
+          )
+        );
+    }
+
+    function isValidCampaign(data) {
+      return data.keys().hasAll([
+          'ownerId', 'campaignName', 'pixelId', 'pixelEvent', 'pixelValue',
+          'pixelCurrency', 'pixelDelay', 'ctaLabel', 'brandColor', 'redirectUrl',
+          'welcomeCardText', 'agentName', 'agentTitle', 'brandName', 'eyebrow',
+          'headline', 'subtext', 'allowedGeos', 'crawlerAction', 'bubbles',
+          'views', 'clicks', 'fbclidClicks', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'campaignName', 'pixelId', 'pixelEvent', 'pixelValue',
+          'pixelCurrency', 'pixelDelay', 'ctaLabel', 'brandColor', 'redirectUrl',
+          'welcomeCardText', 'agentName', 'agentTitle', 'brandName', 'eyebrow',
+          'headline', 'subtext', 'allowedGeos', 'crawlerAction', 'bubbles',
+          'views', 'clicks', 'fbclidClicks', 'lastClickedAt', 'lastFbclid',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.campaignName is string && data.campaignName.size() >= 1 && data.campaignName.size() <= 120 &&
+        data.pixelId is string && data.pixelId.size() <= 32 &&
+        data.pixelEvent in ['Lead', 'CompleteRegistration', 'Contact', 'Subscribe', 'InitiateCheckout', 'Purchase', 'ViewContent'] &&
+        data.pixelValue is string && data.pixelValue.size() <= 20 &&
+        data.pixelCurrency in ['PHP', 'USD', 'SGD', 'MYR'] &&
+        data.pixelDelay is number && data.pixelDelay >= 150 && data.pixelDelay <= 1500 &&
+        data.ctaLabel is string && data.ctaLabel.size() >= 1 && data.ctaLabel.size() <= 60 &&
+        data.brandColor is string && data.brandColor.size() == 7 && data.brandColor.matches('^#[0-9a-fA-F]{6}$') &&
+        data.redirectUrl is string && data.redirectUrl.size() <= 500 &&
+        data.welcomeCardText is string && data.welcomeCardText.size() <= 400 &&
+        data.agentName is string && data.agentName.size() >= 1 && data.agentName.size() <= 80 &&
+        data.agentTitle is string && data.agentTitle.size() <= 80 &&
+        data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 80 &&
+        data.eyebrow is string && data.eyebrow.size() <= 100 &&
+        data.headline is string && data.headline.size() >= 1 && data.headline.size() <= 120 &&
+        data.subtext is string && data.subtext.size() <= 500 &&
+        data.allowedGeos is string && data.allowedGeos.size() <= 120 &&
+        data.crawlerAction in ['neutral_support', 'log_only'] &&
+        isValidBubbleList(data.bubbles) &&
+        data.views is number && data.views >= 0 &&
+        data.clicks is number && data.clicks >= 0 &&
+        data.fbclidClicks is number && data.fbclidClicks >= 0 &&
+        (!('lastClickedAt' in data) || data.lastClickedAt is number) &&
+        (!('lastFbclid' in data) || (data.lastFbclid is string && data.lastFbclid.size() <= 200)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isOwnerConfigUpdate() {
+      return isVerifiedEmail() &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'campaignName', 'pixelId', 'pixelEvent', 'pixelValue', 'pixelCurrency',
+          'pixelDelay', 'ctaLabel', 'brandColor', 'redirectUrl', 'welcomeCardText',
+          'agentName', 'agentTitle', 'brandName', 'eyebrow', 'headline', 'subtext',
+          'allowedGeos', 'crawlerAction', 'bubbles', 'updatedAt'
+        ]);
+    }
+
+    function isPublicViewIncrement() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['views']) &&
+        incoming().views == existing().views + 1;
+    }
+
+    function isPublicClickIncrement() {
+      return (
+        incoming().diff(existing()).affectedKeys().hasOnly(['clicks', 'lastClickedAt']) &&
+        incoming().clicks == existing().clicks + 1
+      ) || (
+        incoming().diff(existing()).affectedKeys().hasOnly(['clicks', 'fbclidClicks', 'lastClickedAt', 'lastFbclid']) &&
+        incoming().clicks == existing().clicks + 1 &&
+        incoming().fbclidClicks == existing().fbclidClicks + 1
+      );
+    }
+
+    function isValidVisitLog(data) {
+      return data.keys().hasAll([
+          'campaignId', 'campaignOwnerId', 'timestamp', 'country', 'countryCode',
+          'flag', 'deviceType', 'os', 'ip', 'maskedIp', 'networkLabel',
+          'networkType', 'decision', 'decisionType', 'reason'
+        ]) &&
+        data.keys().hasOnly([
+          'campaignId', 'campaignOwnerId', 'timestamp', 'country', 'countryCode',
+          'flag', 'deviceType', 'os', 'ip', 'maskedIp', 'networkLabel',
+          'networkType', 'decision', 'decisionType', 'reason'
+        ]) &&
+        isValidId(data.campaignId) &&
+        isValidId(data.campaignOwnerId) &&
+        data.timestamp is timestamp &&
+        data.country is string && data.country.size() <= 80 &&
+        data.countryCode is string && data.countryCode.size() <= 10 &&
+        data.flag is string && data.flag.size() <= 16 &&
+        data.deviceType in ['Mobile', 'Desktop'] &&
+        data.os is string && data.os.size() <= 32 &&
+        data.ip is string && data.ip.size() <= 64 &&
+        data.maskedIp is string && data.maskedIp.size() <= 64 &&
+        data.networkLabel is string && data.networkLabel.size() <= 80 &&
+        data.networkType in ['isp', 'bot', 'geo_mismatch'] &&
+        data.decision is string && data.decision.size() <= 40 &&
+        data.decisionType in ['allow', 'bot'] &&
+        data.reason is string && data.reason.size() <= 240;
+    }
+
+    function isValidClickLog(data) {
+      return data.keys().hasAll([
+          'campaignId', 'campaignOwnerId', 'ctaLabel', 'fbclid', 'fbc', 'fbp', 'timestamp'
+        ]) &&
+        data.keys().hasOnly([
+          'campaignId', 'campaignOwnerId', 'ctaLabel', 'fbclid', 'fbc', 'fbp', 'timestamp'
+        ]) &&
+        isValidId(data.campaignId) &&
+        isValidId(data.campaignOwnerId) &&
+        data.ctaLabel is string && data.ctaLabel.size() >= 1 && data.ctaLabel.size() <= 60 &&
+        data.fbclid is string && data.fbclid.size() <= 200 &&
+        data.fbc is string && data.fbc.size() <= 240 &&
+        data.fbp is string && data.fbp.size() <= 240 &&
+        data.timestamp is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Campaigns: public single-doc get for support page visitors; owner/admin list, create, edit, delete; strict public counter increment
+    match /campaigns/{campaignId} {
+      allow get: if isValidId(campaignId);
+      allow list: if isVerifiedEmail() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedEmail() &&
+        isValidId(campaignId) &&
+        isValidCampaign(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().views == 0 &&
+        incoming().clicks == 0 &&
+        incoming().fbclidClicks == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(campaignId) &&
+        isValidCampaign(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isOwnerConfigUpdate() ||
+          isPublicViewIncrement() ||
+          isPublicClickIncrement()
+        );
+
+      allow delete: if isVerifiedEmail() &&
+        isValidId(campaignId) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Visit Telemetry Logs: public visitors can log a single visit tied to an existing campaign; only campaign owner/admin can read
+    match /visit_logs/{logId} {
+      allow get: if isVerifiedEmail() && isValidId(logId) && (existing().campaignOwnerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedEmail() && (existing().campaignOwnerId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(logId) &&
+        isValidVisitLog(incoming()) &&
+        incoming().timestamp == request.time &&
+        exists(/databases/$(database)/documents/campaigns/$(incoming().campaignId)) &&
+        get(/databases/$(database)/documents/campaigns/$(incoming().campaignId)).data.ownerId == incoming().campaignOwnerId;
+
+      allow update, delete: if false;
+    }
+
+    // Click Attribution Logs: public visitors can log fbclid clicks tied to an existing campaign; only campaign owner/admin can read
+    match /click_logs/{clickId} {
+      allow get: if isVerifiedEmail() && isValidId(clickId) && (existing().campaignOwnerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedEmail() && (existing().campaignOwnerId == request.auth.uid || isAdmin());
+
+      allow create: if isValidId(clickId) &&
+        isValidClickLog(incoming()) &&
+        incoming().timestamp == request.time &&
+        exists(/databases/$(database)/documents/campaigns/$(incoming().campaignId)) &&
+        get(/databases/$(database)/documents/campaigns/$(incoming().campaignId)).data.ownerId == incoming().campaignOwnerId;
+
+      allow update, delete: if false;
+    }
+
+    // Admin Users Lookup
+    match /admins/{userId} {
+      allow get: if isVerifiedEmail() && isValidId(userId) && request.auth.uid == userId;
+      allow list, create, update, delete: if false;
+    }
+
+    // Connection test path
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+  }
+}

@@ -1,0 +1,348 @@
+{
+  "entities": {
+    "Campaign": {
+      "title": "Support Link Campaign",
+      "description": "Configuration, copy, Meta Pixel attribution settings, and counters for a generated customer support link.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the campaign creator."
+        },
+        "campaignName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Internal campaign label."
+        },
+        "pixelId": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Optional Meta Pixel Dataset ID."
+        },
+        "pixelEvent": {
+          "type": "string",
+          "enum": [
+            "Lead",
+            "CompleteRegistration",
+            "Contact",
+            "Subscribe",
+            "InitiateCheckout",
+            "Purchase",
+            "ViewContent"
+          ],
+          "description": "Standard Meta Pixel event fired on CTA click."
+        },
+        "pixelValue": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Optional conversion value."
+        },
+        "pixelCurrency": {
+          "type": "string",
+          "enum": ["PHP", "USD", "SGD", "MYR"],
+          "description": "Currency code for conversion value."
+        },
+        "pixelDelay": {
+          "type": "number",
+          "description": "Beacon delay in milliseconds before redirect."
+        },
+        "ctaLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Primary action button label."
+        },
+        "brandColor": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9a-fA-F]{6}$",
+          "description": "Hex accent color for the support desk."
+        },
+        "redirectUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Destination URL for CTA clicks."
+        },
+        "welcomeCardText": {
+          "type": "string",
+          "maxLength": 400,
+          "description": "Card copy above the primary CTA button."
+        },
+        "agentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Support agent display name."
+        },
+        "agentTitle": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Support agent role subtitle."
+        },
+        "brandName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Top bar brand name."
+        },
+        "eyebrow": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Hero eyebrow label."
+        },
+        "headline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Hero headline text."
+        },
+        "subtext": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Hero supporting paragraph."
+        },
+        "allowedGeos": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Comma-separated ISO country codes allowed for target flow."
+        },
+        "crawlerAction": {
+          "type": "string",
+          "enum": ["neutral_support", "log_only"],
+          "description": "Action applied when non-target Geo or crawler traffic is detected."
+        },
+        "bubbles": {
+          "type": "array",
+          "description": "Auto-reply chat message sequence (max 10 bubbles)."
+        },
+        "views": {
+          "type": "number",
+          "description": "Total page views."
+        },
+        "clicks": {
+          "type": "number",
+          "description": "Total CTA clicks."
+        },
+        "fbclidClicks": {
+          "type": "number",
+          "description": "Total CTA clicks carrying an fbclid attribution token."
+        },
+        "lastClickedAt": {
+          "type": "number",
+          "description": "Epoch ms of last CTA click."
+        },
+        "lastFbclid": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Most recent fbclid captured on CTA click."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "campaignName",
+        "pixelId",
+        "pixelEvent",
+        "pixelValue",
+        "pixelCurrency",
+        "pixelDelay",
+        "ctaLabel",
+        "brandColor",
+        "redirectUrl",
+        "welcomeCardText",
+        "agentName",
+        "agentTitle",
+        "brandName",
+        "eyebrow",
+        "headline",
+        "subtext",
+        "allowedGeos",
+        "crawlerAction",
+        "bubbles",
+        "views",
+        "clicks",
+        "fbclidClicks",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VisitLog": {
+      "title": "Visitor Telemetry Log",
+      "description": "GeoIP, device, network, and crawler classification log for a campaign visit.",
+      "type": "object",
+      "properties": {
+        "campaignId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "campaignOwnerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "countryCode": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "flag": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "deviceType": {
+          "type": "string",
+          "enum": ["Mobile", "Desktop"]
+        },
+        "os": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "ip": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "maskedIp": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "networkLabel": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "networkType": {
+          "type": "string",
+          "enum": ["isp", "bot", "geo_mismatch"]
+        },
+        "decision": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "decisionType": {
+          "type": "string",
+          "enum": ["allow", "bot"]
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 240
+        }
+      },
+      "required": [
+        "campaignId",
+        "campaignOwnerId",
+        "timestamp",
+        "country",
+        "countryCode",
+        "flag",
+        "deviceType",
+        "os",
+        "ip",
+        "maskedIp",
+        "networkLabel",
+        "networkType",
+        "decision",
+        "decisionType",
+        "reason"
+      ]
+    },
+    "ClickLog": {
+      "title": "Attribution Click Log",
+      "description": "Captured fbclid, _fbc, and _fbp tokens when a visitor clicks a campaign CTA.",
+      "type": "object",
+      "properties": {
+        "campaignId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "campaignOwnerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ctaLabel": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "fbclid": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "fbc": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "fbp": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "campaignId",
+        "campaignOwnerId",
+        "ctaLabel",
+        "fbclid",
+        "fbc",
+        "fbp",
+        "timestamp"
+      ]
+    },
+    "AdminUser": {
+      "title": "Admin Record",
+      "description": "Explicitly provisioned admin user document.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "Publicly readable support link configurations (single-doc get) with owner-restricted list/edit/delete and strict counter-only public increments."
+    },
+    "/visit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/VisitLog" },
+      "description": "Visitor and crawler telemetry logs readable only by the campaign owner or admin."
+    },
+    "/click_logs/{clickId}": {
+      "schema": { "$ref": "#/entities/ClickLog" },
+      "description": "fbclid attribution click logs readable only by the campaign owner or admin."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin directory readable only by the matching user."
+    }
+  }
+}
