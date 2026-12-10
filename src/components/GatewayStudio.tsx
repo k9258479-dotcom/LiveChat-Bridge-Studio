@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Activity,
   Bot,
   Check,
   CheckCircle2,
@@ -68,6 +69,7 @@ interface GatewayStudioProps {
   onSaveGateway: (payload: GatewayDraftPayload, isEdit: boolean) => Promise<void>;
   onTogglePacing: (gw: Gateway) => Promise<void>;
   onDeleteGateway: (code: string) => Promise<void>;
+  onViewLogs: (filterValue: string) => void;
   onCopyText: (text: string, msg: string) => void;
   onToast: (msg: string) => void;
 }
@@ -134,6 +136,7 @@ export const GatewayStudio: React.FC<GatewayStudioProps> = ({
   onSaveGateway,
   onTogglePacing,
   onDeleteGateway,
+  onViewLogs,
   onCopyText,
   onToast,
 }) => {
@@ -552,6 +555,14 @@ exit;
                       <span className="text-xs font-semibold text-slate-600 px-2 tabular-nums">
                         {gw.hits || 0} hits
                       </span>
+                      <button
+                        type="button"
+                        onClick={() => onViewLogs(`gateway:${gw.id}`)}
+                        className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                      >
+                        <Activity className="w-3.5 h-3.5" />
+                        <span>Logs</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => onOpenWizard(gw)}

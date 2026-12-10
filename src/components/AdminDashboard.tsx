@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  Activity,
   Copy,
   Eye,
   Globe,
@@ -37,7 +38,7 @@ interface AdminDashboardProps {
   onToggleGatewayPacing: (gateway: Gateway) => Promise<void>;
   onDeleteGateway: (code: string) => Promise<void>;
   onSeedTemplate: () => Promise<void>;
-  onSimulateSampleTraffic: () => Promise<void>;
+  onSimulateSampleTraffic: (selectedLinkFilter: string) => Promise<void>;
   onCopyText: (text: string, toastMessage: string) => void;
   onToast: (message: string) => void;
 }
@@ -69,9 +70,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [activeTab, setActiveTab] = useState<'links' | 'gateway' | 'traffic'>('links');
   const [gatewaySubView, setGatewaySubView] = useState<'list' | 'wizard'>('list');
   const [editingGateway, setEditingGateway] = useState<Gateway | null>(null);
+  const [selectedLogLinkFilter, setSelectedLogLinkFilter] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleOpenLinkLogs = (filterValue: string) => {
+    setSelectedLogLinkFilter(filterValue);
+    setActiveTab('traffic');
+  };
 
   const openGatewayWizard = (gw: Gateway | null) => {
     setActiveTab('gateway');
@@ -514,6 +521,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <div className="flex items-center gap-1.5">
                           <button
                             type="button"
+                            onClick={() => handleOpenLinkLogs(`support:${c.id}`)}
+                            className="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+                          >
+                            <Activity className="w-3.5 h-3.5" />
+                            <span>Logs</span>
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => onPreviewCampaign(c)}
                             className="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
                           >
@@ -555,12 +570,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             onSaveGateway={handleSaveGatewayAndClose}
             onTogglePacing={onToggleGatewayPacing}
             onDeleteGateway={onDeleteGateway}
+            onViewLogs={handleOpenLinkLogs}
             onCopyText={onCopyText}
             onToast={onToast}
           />
         ) : (
           <TrafficLogsTable
             logs={visitLogs}
+            campaigns={campaigns}
+            gateways={gateways}
+            selectedLinkFilter={selectedLogLinkFilter}
+            onSelectLinkFilter={setSelectedLogLinkFilter}
             onCopyIp={(ip) => onCopyText(ip, 'IP address copied!')}
             onSimulateSample={onSimulateSampleTraffic}
             isSimulating={isSimulatingTraffic}

@@ -648,20 +648,42 @@ function AppContent() {
     }
   };
 
-  const handleSimulateSampleTraffic = async () => {
+  const handleSimulateSampleTraffic = async (selectedLinkFilter = 'ALL') => {
     if (!user) return;
-    const targetCampaign = campaigns[0];
-    if (!targetCampaign) {
-      showToast('Create or load a support link first to attach sample traffic.');
+
+    let targetCampaign: Campaign | undefined;
+    let targetGateway: Gateway | undefined;
+
+    if (selectedLinkFilter.startsWith('support:')) {
+      const id = selectedLinkFilter.slice('support:'.length);
+      targetCampaign = campaigns.find((c) => c.id === id);
+    } else if (selectedLinkFilter.startsWith('gateway:')) {
+      const code = selectedLinkFilter.slice('gateway:'.length);
+      targetGateway = gateways.find((g) => g.id === code);
+    }
+
+    if (!targetCampaign && !targetGateway) {
+      targetCampaign = campaigns[0];
+      if (!targetCampaign) {
+        targetGateway = gateways[0];
+      }
+    }
+
+    if (!targetCampaign && !targetGateway) {
+      showToast('Create a support link or gateway route first to attach sample traffic.');
       return;
     }
+
+    const targetId = targetGateway ? targetGateway.id : targetCampaign!.id;
+    const targetOwnerId = targetGateway ? targetGateway.ownerId : targetCampaign!.ownerId;
+    const isGw = Boolean(targetGateway);
 
     setIsSimulatingTraffic(true);
     try {
       const samples: Omit<VisitLog, 'id'>[] = [
         {
-          campaignId: targetCampaign.id,
-          campaignOwnerId: targetCampaign.ownerId,
+          campaignId: targetId,
+          campaignOwnerId: targetOwnerId,
           timestamp: serverTimestamp(),
           country: 'Philippines',
           countryCode: 'PH',
@@ -672,13 +694,15 @@ function AppContent() {
           maskedIp: '136.158.***.***',
           networkLabel: 'Standard ISP (Globe/PLDT)',
           networkType: 'isp',
-          decision: 'Target Flow',
+          decision: isGw ? 'Allow to B' : 'Target Flow',
           decisionType: 'allow',
-          reason: '[Verified Traffic] Passed Geo (PH) & ISP checks',
+          reason: isGw
+            ? `[Gateway ${targetId}] Passed rules -> Side B (${targetGateway?.deliveryMode || 'ssr'})`
+            : `[Verified Traffic on ?c=${targetId}] Passed Geo (PH) & ISP checks`,
         },
         {
-          campaignId: targetCampaign.id,
-          campaignOwnerId: targetCampaign.ownerId,
+          campaignId: targetId,
+          campaignOwnerId: targetOwnerId,
           timestamp: serverTimestamp(),
           country: 'United States',
           countryCode: 'US',
@@ -689,16 +713,18 @@ function AppContent() {
           maskedIp: '2a03:2880:24ff:***',
           networkLabel: 'Meta/Facebook Crawler (DC)',
           networkType: 'bot',
-          decision: 'Welcome Link Hidden',
+          decision: isGw ? 'Show A' : 'Welcome Link Hidden',
           decisionType: 'bot',
-          reason: '[Crawler Detected] Meta/Facebook User-Agent matched — welcome link hidden',
+          reason: isGw
+            ? `[Crawler Guard on ?g=${targetId}] Meta/Facebook review bot routed to Side A`
+            : `[Crawler Detected on ?c=${targetId}] Meta/Facebook User-Agent matched — welcome link hidden`,
         },
       ];
 
       for (const sample of samples) {
         await addDoc(collection(db, 'visit_logs'), sample);
       }
-      showToast('Added sample visitor & crawler telemetry logs.');
+      showToast(`Added sample telemetry logs for ${isGw ? `?g=${targetId}` : `?c=${targetId}`}.`);
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, 'visit_logs');
     } finally {
