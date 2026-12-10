@@ -8,7 +8,14 @@ export type PixelEventType =
   | 'ViewContent';
 
 export type PixelCurrencyType = 'PHP' | 'USD' | 'SGD' | 'MYR';
-export type CrawlerActionType = 'neutral_support' | 'log_only';
+export type CrawlerActionType = 'hide_welcome_link' | 'neutral_support' | 'log_only';
+
+export type GatewayEntryMode = 'hosted' | 'php';
+export type GatewayDeliveryMode = 'ssr' | 'iframe' | 'topnav' | 'skeleton';
+export type GatewayOnBlock = 'side_a' | '404';
+export type GatewayGeoListMode = 'allow' | 'block';
+export type GatewayDeviceFilter = 'all' | 'mobile_only' | 'desktop_only';
+export type GatewayPacingState = 'promote' | 'review';
 
 export interface ChatBubble {
   text: string;
@@ -42,6 +49,36 @@ export interface Campaign {
   fbclidClicks: number;
   lastClickedAt?: number;
   lastFbclid?: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface Gateway {
+  id: string;
+  ownerId: string;
+  name: string;
+  entryMode: GatewayEntryMode;
+  customDomain: string;
+  deliveryMode: GatewayDeliveryMode;
+  sideBUrl: string;
+  onBlock: GatewayOnBlock;
+  sideAUrl: string;
+  autoSafePage: boolean;
+  oneClickProtection: boolean;
+  enableRules: boolean;
+  geoListMode: GatewayGeoListMode;
+  countries: string;
+  languages: string;
+  allowedOs: string;
+  deviceFilter: GatewayDeviceFilter;
+  guardProxy: boolean;
+  guardReferrer: boolean;
+  guardMetaBot: boolean;
+  guardHeadless: boolean;
+  guardEmulator: boolean;
+  guardDatacenter: boolean;
+  pacingState: GatewayPacingState;
+  hits: number;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -114,4 +151,11 @@ export const FIELD_LIMITS = {
   FBCLID_MAX: 200,
   COOKIE_MAX: 240,
   REASON_MAX: 240,
+  GATEWAY_CODE_MAX: 128,
+  GATEWAY_NAME_MAX: 120,
+  CUSTOM_DOMAIN_MAX: 160,
+  URL_MAX: 500,
+  GEOS_MAX: 120,
+  LANGUAGES_MAX: 120,
+  ALLOWED_OS_MAX: 80,
 } as const;

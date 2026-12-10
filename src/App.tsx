@@ -35,8 +35,8 @@ import {
   fireMetaConversionEvent,
   injectAndFireMetaPixel,
 } from './lib/attribution';
-import { detectVisitorTelemetry } from './lib/telemetry';
-import { Campaign, FIELD_LIMITS, VisitLog } from './types';
+import { detectVisitorTelemetry, evaluateGatewayVisit } from './lib/telemetry';
+import { Campaign, FIELD_LIMITS, Gateway, VisitLog } from './types';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { CustomerSupportView } from './components/CustomerSupportView';
 import { AdminDashboard } from './components/AdminDashboard';
@@ -44,12 +44,21 @@ import {
   CampaignDraftPayload,
   CampaignEditorModal,
 } from './components/CampaignEditorModal';
+import {
+  GatewayDraftPayload,
+  getGatewayShareUrl,
+} from './components/GatewayStudio';
+import {
+  GatewayRuntimeOutcome,
+  GatewayRuntimeView,
+} from './components/GatewayRuntimeView';
 
 const ADMIN_EMAIL = 'k9258479@gmail.com';
 
 function AppContent() {
   const urlParams = useMemo(() => new URLSearchParams(window.location.search), []);
   const requestedCampaignId = urlParams.get('c')?.trim() || '';
+  const requestedGatewayCode = urlParams.get('g')?.trim() || '';
   const attribution = useMemo(() => captureAndSyncMetaAttribution(), []);
 
   const [authReady, setAuthReady] = useState(false);
@@ -62,10 +71,18 @@ function AppContent() {
   const [publicCampaign, setPublicCampaign] = useState<Campaign | null>(null);
   const [publicLoading, setPublicLoading] = useState(Boolean(requestedCampaignId));
   const [publicNotFound, setPublicNotFound] = useState(false);
+  const [publicCrawlerShielded, setPublicCrawlerShielded] = useState(false);
   const viewRecordedRef = useRef(false);
+
+  // Public gateway mode state (?g=<code>)
+  const [gatewayOutcome, setGatewayOutcome] = useState<GatewayRuntimeOutcome>({
+    status: 'loading',
+  });
+  const gatewayRecordedRef = useRef(false);
 
   // Admin dashboard state
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [gateways, setGateways] = useState<Gateway[]>([]);
   const [visitLogs, setVisitLogs] = useState<VisitLog[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(false);
   const [previewCampaign, setPreviewCampaign] = useState<Campaign | null>(null);
@@ -120,14 +137,85 @@ function AppContent() {
     return unsub;
   }, []);
 
+  // Public Gateway Runtime Loader (?g=<code>)
+  useEffect(() => {
+    if (!requestedGatewayCode) return;
+
+    let cancelled = false;
+    async function fetchAndRunGateway() {
+      setGatewayOutcome({ status: 'loading' });
+
+      if (!FIELD_LIMITS.ID_PATTERN.test(requestedGatewayCode)) {
+        setGatewayOutcome({ status: 'not_found' });
+        return;
+      }
+
+      const path = `gateways/${requestedGatewayCode}`;
+      try {
+        const snap = await getDoc(doc(db, 'gateways', requestedGatewayCode));
+        if (cancelled) return;
+
+        if (!snap.exists()) {
+          setGatewayOutcome({ status: 'not_found' });
+          return;
+        }
+
+        const gw = { id: snap.id, ...snap.data() } as Gateway;
+        if (!gatewayRecordedRef.current) {
+          gatewayRecordedRef.current = true;
+          updateDoc(doc(db, 'gateways', gw.id), {
+            hits: increment(1),
+          }).catch(() => {});
+        }
+
+        const evaluation = await evaluateGatewayVisit(gw);
+        if (cancelled) return;
+
+        addDoc(collection(db, 'visit_logs'), evaluation.visitLog).catch(() => {});
+
+        if (!evaluation.routeToSideB) {
+          if (gw.onBlock === '404') {
+            setGatewayOutcome({ status: '404' });
+            return;
+          }
+          if (gw.autoSafePage) {
+            setGatewayOutcome({ status: 'auto_safe_page', gateway: gw });
+            return;
+          }
+          setGatewayOutcome({
+            status: 'redirect_a',
+            url: gw.sideAUrl || 'https://example.com/about',
+          });
+          return;
+        }
+
+        setGatewayOutcome({
+          status: 'deliver_b',
+          gateway: gw,
+          url: gw.sideBUrl,
+        });
+      } catch (err) {
+        if (!cancelled) {
+          handleFirestoreError(err, OperationType.GET, path);
+        }
+      }
+    }
+
+    fetchAndRunGateway();
+    return () => {
+      cancelled = true;
+    };
+  }, [requestedGatewayCode]);
+
   // Public Campaign Loader (?c=<id>)
   useEffect(() => {
-    if (!requestedCampaignId) return;
+    if (!requestedCampaignId || requestedGatewayCode) return;
 
     let cancelled = false;
     async function fetchPublic() {
       setPublicLoading(true);
       setPublicNotFound(false);
+      setPublicCrawlerShielded(false);
 
       if (!FIELD_LIMITS.ID_PATTERN.test(requestedCampaignId)) {
         setPublicNotFound(true);
@@ -147,6 +235,14 @@ function AppContent() {
         }
 
         const loaded = { id: snap.id, ...snap.data() } as Campaign;
+        const telemetry = await detectVisitorTelemetry(loaded);
+        if (cancelled) return;
+
+        const actionMode = loaded.crawlerAction || 'hide_welcome_link';
+        const shouldHide =
+          actionMode !== 'log_only' && telemetry.decisionType !== 'allow';
+
+        setPublicCrawlerShielded(shouldHide);
         setPublicCampaign(loaded);
         setPublicLoading(false);
 
@@ -160,9 +256,7 @@ function AppContent() {
             views: increment(1),
           }).catch(() => {});
 
-          detectVisitorTelemetry(loaded).then((telemetry) => {
-            addDoc(collection(db, 'visit_logs'), telemetry).catch(() => {});
-          });
+          addDoc(collection(db, 'visit_logs'), telemetry).catch(() => {});
         }
       } catch (err) {
         if (!cancelled) {
@@ -175,12 +269,19 @@ function AppContent() {
     return () => {
       cancelled = true;
     };
-  }, [requestedCampaignId, attribution]);
+  }, [requestedCampaignId, requestedGatewayCode, attribution]);
 
   // Admin Live Subscriptions
   useEffect(() => {
-    if (requestedCampaignId || !authReady || !user || !user.emailVerified) {
+    if (
+      requestedCampaignId ||
+      requestedGatewayCode ||
+      !authReady ||
+      !user ||
+      !user.emailVerified
+    ) {
       setCampaigns([]);
+      setGateways([]);
       setVisitLogs([]);
       return;
     }
@@ -192,6 +293,14 @@ function AppContent() {
       ? query(collection(db, 'campaigns'), limit(100))
       : query(
           collection(db, 'campaigns'),
+          where('ownerId', '==', user.uid),
+          limit(100)
+        );
+
+    const gatewaysQuery = isAdminUser
+      ? query(collection(db, 'gateways'), limit(100))
+      : query(
+          collection(db, 'gateways'),
           where('ownerId', '==', user.uid),
           limit(100)
         );
@@ -225,6 +334,25 @@ function AppContent() {
       }
     );
 
+    const unsubGateways = onSnapshot(
+      gatewaysQuery,
+      (snapshot) => {
+        const list: Gateway[] = [];
+        snapshot.forEach((docSnap) => {
+          list.push({ id: docSnap.id, ...docSnap.data() } as Gateway);
+        });
+        list.sort((a, b) => {
+          const aTime = (a.updatedAt as { seconds?: number } | undefined)?.seconds || 0;
+          const bTime = (b.updatedAt as { seconds?: number } | undefined)?.seconds || 0;
+          return bTime - aTime;
+        });
+        setGateways(list);
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'gateways');
+      }
+    );
+
     const unsubLogs = onSnapshot(
       logsQuery,
       (snapshot) => {
@@ -248,9 +376,10 @@ function AppContent() {
 
     return () => {
       unsubCampaigns();
+      unsubGateways();
       unsubLogs();
     };
-  }, [requestedCampaignId, authReady, user]);
+  }, [requestedCampaignId, requestedGatewayCode, authReady, user]);
 
   const handleSignInGoogle = async () => {
     if (signingInRef.current) return;
@@ -379,6 +508,98 @@ function AppContent() {
     }
   };
 
+  const handleSaveGateway = async (payload: GatewayDraftPayload, isEdit: boolean) => {
+    if (!user) return;
+    const path = `gateways/${payload.id}`;
+
+    try {
+      if (isEdit) {
+        await updateDoc(doc(db, 'gateways', payload.id), {
+          name: payload.name,
+          entryMode: payload.entryMode,
+          customDomain: payload.customDomain,
+          deliveryMode: payload.deliveryMode,
+          sideBUrl: payload.sideBUrl,
+          onBlock: payload.onBlock,
+          sideAUrl: payload.sideAUrl,
+          autoSafePage: payload.autoSafePage,
+          oneClickProtection: payload.oneClickProtection,
+          enableRules: payload.enableRules,
+          geoListMode: payload.geoListMode,
+          countries: payload.countries,
+          languages: payload.languages,
+          allowedOs: payload.allowedOs,
+          deviceFilter: payload.deviceFilter,
+          guardProxy: payload.guardProxy,
+          guardReferrer: payload.guardReferrer,
+          guardMetaBot: payload.guardMetaBot,
+          guardHeadless: payload.guardHeadless,
+          guardEmulator: payload.guardEmulator,
+          guardDatacenter: payload.guardDatacenter,
+          updatedAt: serverTimestamp(),
+        });
+      } else {
+        await setDoc(doc(db, 'gateways', payload.id), {
+          ownerId: user.uid,
+          name: payload.name,
+          entryMode: payload.entryMode,
+          customDomain: payload.customDomain,
+          deliveryMode: payload.deliveryMode,
+          sideBUrl: payload.sideBUrl,
+          onBlock: payload.onBlock,
+          sideAUrl: payload.sideAUrl,
+          autoSafePage: payload.autoSafePage,
+          oneClickProtection: payload.oneClickProtection,
+          enableRules: payload.enableRules,
+          geoListMode: payload.geoListMode,
+          countries: payload.countries,
+          languages: payload.languages,
+          allowedOs: payload.allowedOs,
+          deviceFilter: payload.deviceFilter,
+          guardProxy: payload.guardProxy,
+          guardReferrer: payload.guardReferrer,
+          guardMetaBot: payload.guardMetaBot,
+          guardHeadless: payload.guardHeadless,
+          guardEmulator: payload.guardEmulator,
+          guardDatacenter: payload.guardDatacenter,
+          pacingState: 'promote',
+          hits: 0,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      const shareUrl = getGatewayShareUrl(payload.id, payload.customDomain);
+      await copyText(shareUrl, 'Gateway Ad Link Saved & Copied!');
+    } catch (err) {
+      handleFirestoreError(err, isEdit ? OperationType.UPDATE : OperationType.CREATE, path);
+    }
+  };
+
+  const handleToggleGatewayPacing = async (gw: Gateway) => {
+    const path = `gateways/${gw.id}`;
+    const nextState = gw.pacingState === 'review' ? 'promote' : 'review';
+    try {
+      await updateDoc(doc(db, 'gateways', gw.id), {
+        pacingState: nextState,
+        updatedAt: serverTimestamp(),
+      });
+      showToast(`Pacing switched to: ${nextState.toUpperCase()}`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, path);
+    }
+  };
+
+  const handleDeleteGateway = async (code: string) => {
+    const path = `gateways/${code}`;
+    try {
+      await deleteDoc(doc(db, 'gateways', code));
+      showToast('Gateway route deleted.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, path);
+    }
+  };
+
   const handleSeedTemplate = async () => {
     if (!user) return;
     const baseId = campaigns.some((c) => c.id === '13515134')
@@ -407,7 +628,7 @@ function AppContent() {
         subtext:
           'Get instant, personalized support with our live chat desk. Tap the button in the chat window to connect with our team or access the official app.',
         allowedGeos: 'PH',
-        crawlerAction: 'neutral_support',
+        crawlerAction: 'hide_welcome_link',
         bubbles: [
           { text: 'Hello. How may I help you?', includeLink: false },
           {
@@ -468,9 +689,9 @@ function AppContent() {
           maskedIp: '2a03:2880:24ff:***',
           networkLabel: 'Meta/Facebook Crawler (DC)',
           networkType: 'bot',
-          decision: 'Support Desk',
+          decision: 'Welcome Link Hidden',
           decisionType: 'bot',
-          reason: '[Crawler Detected] Meta/Facebook User-Agent matched',
+          reason: '[Crawler Detected] Meta/Facebook User-Agent matched — welcome link hidden',
         },
       ];
 
@@ -491,6 +712,7 @@ function AppContent() {
     e: React.MouseEvent<HTMLAnchorElement>
   ) => {
     e.preventDefault();
+    if (!isPreview && publicCrawlerShielded) return;
     const destUrl = buildDestinationUrlWithParams(campaign.redirectUrl, attribution);
 
     if (isPreview) {
@@ -532,6 +754,11 @@ function AppContent() {
       showToast('No destination URL configured yet.');
     }
   };
+
+  // Mode 0: Gateway Runtime (?g=<code>)
+  if (requestedGatewayCode) {
+    return <GatewayRuntimeView outcome={gatewayOutcome} />;
+  }
 
   // Mode 1: Public Customer View (?c=<id>)
   if (requestedCampaignId) {
@@ -579,6 +806,7 @@ function AppContent() {
           campaign={publicCampaign}
           attribution={attribution}
           isPreviewMode={false}
+          isCrawlerShielded={publicCrawlerShielded}
           onCtaClick={(e) => handlePublicCtaClick(publicCampaign, false, e)}
           onNotify={showToast}
         />
@@ -600,6 +828,7 @@ function AppContent() {
           campaign={previewCampaign}
           attribution={attribution}
           isPreviewMode={true}
+          isCrawlerShielded={false}
           onExitPreview={() => setPreviewCampaign(null)}
           onCtaClick={(e) => handlePublicCtaClick(previewCampaign, true, e)}
           onNotify={showToast}
@@ -623,6 +852,7 @@ function AppContent() {
         isSigningIn={isSigningIn}
         authError={authError}
         campaigns={campaigns}
+        gateways={gateways}
         visitLogs={visitLogs}
         isLoadingData={isLoadingData}
         isSimulatingTraffic={isSimulatingTraffic}
@@ -638,9 +868,13 @@ function AppContent() {
         }}
         onPreviewCampaign={(c) => setPreviewCampaign(c)}
         onDeleteCampaign={handleDeleteCampaign}
+        onSaveGateway={handleSaveGateway}
+        onToggleGatewayPacing={handleToggleGatewayPacing}
+        onDeleteGateway={handleDeleteGateway}
         onSeedTemplate={handleSeedTemplate}
         onSimulateSampleTraffic={handleSimulateSampleTraffic}
         onCopyText={copyText}
+        onToast={showToast}
       />
 
       <CampaignEditorModal

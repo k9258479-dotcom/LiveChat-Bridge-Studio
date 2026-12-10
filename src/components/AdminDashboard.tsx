@@ -12,9 +12,10 @@ import {
   Trash2,
 } from 'lucide-react';
 import { User } from 'firebase/auth';
-import { Campaign, VisitLog } from '../types';
+import { Campaign, Gateway, VisitLog } from '../types';
 import { scanDestinationUrlSafety, scanTextForMetaPolicyRisks } from '../lib/policyGuard';
 import { TrafficLogsTable } from './TrafficLogsTable';
+import { GatewayDraftPayload, GatewayStudio } from './GatewayStudio';
 
 interface AdminDashboardProps {
   user: User | null;
@@ -22,6 +23,7 @@ interface AdminDashboardProps {
   isSigningIn: boolean;
   authError: string | null;
   campaigns: Campaign[];
+  gateways: Gateway[];
   visitLogs: VisitLog[];
   isLoadingData: boolean;
   isSimulatingTraffic: boolean;
@@ -31,9 +33,13 @@ interface AdminDashboardProps {
   onEditCampaign: (campaign: Campaign) => void;
   onPreviewCampaign: (campaign: Campaign) => void;
   onDeleteCampaign: (campaignId: string) => Promise<void>;
+  onSaveGateway: (payload: GatewayDraftPayload, isEdit: boolean) => Promise<void>;
+  onToggleGatewayPacing: (gateway: Gateway) => Promise<void>;
+  onDeleteGateway: (code: string) => Promise<void>;
   onSeedTemplate: () => Promise<void>;
   onSimulateSampleTraffic: () => Promise<void>;
   onCopyText: (text: string, toastMessage: string) => void;
+  onToast: (message: string) => void;
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
@@ -42,6 +48,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   isSigningIn,
   authError,
   campaigns,
+  gateways,
   visitLogs,
   isLoadingData,
   isSimulatingTraffic,
@@ -51,14 +58,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onEditCampaign,
   onPreviewCampaign,
   onDeleteCampaign,
+  onSaveGateway,
+  onToggleGatewayPacing,
+  onDeleteGateway,
   onSeedTemplate,
   onSimulateSampleTraffic,
   onCopyText,
+  onToast,
 }) => {
-  const [activeTab, setActiveTab] = useState<'links' | 'traffic'>('links');
+  const [activeTab, setActiveTab] = useState<'links' | 'gateway' | 'traffic'>('links');
+  const [gatewaySubView, setGatewaySubView] = useState<'list' | 'wizard'>('list');
+  const [editingGateway, setEditingGateway] = useState<Gateway | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const openGatewayWizard = (gw: Gateway | null) => {
+    setActiveTab('gateway');
+    setEditingGateway(gw);
+    setGatewaySubView('wizard');
+  };
+
+  const handleSaveGatewayAndClose = async (
+    payload: GatewayDraftPayload,
+    isEdit: boolean
+  ) => {
+    await onSaveGateway(payload, isEdit);
+    setEditingGateway(null);
+    setGatewaySubView('list');
+  };
 
   const stats = useMemo(() => {
     let totalViews = 0;
@@ -127,7 +155,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               LiveChat Bridge Studio
             </h1>
             <p className="text-sm text-slate-600 leading-relaxed">
-              Sign in with Google to create Meta-safe customer support links, audit destination URLs, and monitor live visitor &amp; crawler telemetry.
+              Sign in with Google to create Meta-safe customer support links, manage Gateway A/B routes, and monitor live visitor telemetry.
             </p>
           </div>
 
@@ -150,7 +178,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </button>
 
           <p className="text-xs text-slate-500 text-center">
-            Public support links (?c=...) remain accessible to ad visitors without signing in.
+            Public support links (?c=...) and gateway routes (?g=...) remain accessible to ad visitors without signing in.
           </p>
         </div>
       </div>
@@ -185,6 +213,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </button>
             <button
               type="button"
+              onClick={() => setActiveTab('gateway')}
+              className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'gateway'
+                  ? 'text-[#1D5CE6] border-b-2 border-[#1D5CE6] font-semibold'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <span>Gateway &amp; A/B Studio</span>
+              <span className="font-mono text-xs text-slate-400 tabular-nums">
+                ({gateways.length})
+              </span>
+            </button>
+            <button
+              type="button"
               onClick={() => setActiveTab('traffic')}
               className={`whitespace-nowrap shrink-0 pb-0.5 transition-colors cursor-pointer flex items-center gap-1.5 ${
                 activeTab === 'traffic'
@@ -203,11 +245,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <div className="flex items-center gap-3 shrink-0">
             <button
               type="button"
-              onClick={onCreateNew}
+              onClick={() =>
+                activeTab === 'gateway' ? openGatewayWizard(null) : onCreateNew()
+              }
               className="px-4 py-2 rounded-xl bg-[#1D5CE6] hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
-              <span>Create New Link</span>
+              <span>
+                {activeTab === 'gateway' ? 'New Gateway Route' : 'Create New Link'}
+              </span>
             </button>
             <button
               type="button"
@@ -225,24 +271,33 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Main Content */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-6 py-8 space-y-6">
         {/* Mobile Tab Switcher */}
-        <div className="flex md:hidden items-center gap-1 p-1 bg-slate-200/70 rounded-xl w-fit">
+        <div className="flex md:hidden items-center gap-1 p-1 bg-slate-200/70 rounded-xl w-fit max-w-full overflow-x-auto">
           <button
             type="button"
             onClick={() => setActiveTab('links')}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap cursor-pointer ${
               activeTab === 'links' ? 'bg-white text-slate-900' : 'text-slate-600'
             }`}
           >
-            Generated Links
+            Support Links
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('gateway')}
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap cursor-pointer ${
+              activeTab === 'gateway' ? 'bg-white text-slate-900' : 'text-slate-600'
+            }`}
+          >
+            Gateway ({gateways.length})
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('traffic')}
-            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap cursor-pointer ${
+            className={`px-3 py-1.5 text-xs font-semibold rounded-lg whitespace-nowrap cursor-pointer ${
               activeTab === 'traffic' ? 'bg-white text-slate-900' : 'text-slate-600'
             }`}
           >
-            Visitor Logs ({visitLogs.length})
+            Logs ({visitLogs.length})
           </button>
         </div>
 
@@ -489,6 +544,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               </div>
             )}
           </div>
+        ) : activeTab === 'gateway' ? (
+          <GatewayStudio
+            gateways={gateways}
+            isLoading={isLoadingData}
+            subView={gatewaySubView}
+            editingGateway={editingGateway}
+            onSubViewChange={setGatewaySubView}
+            onOpenWizard={openGatewayWizard}
+            onSaveGateway={handleSaveGatewayAndClose}
+            onTogglePacing={onToggleGatewayPacing}
+            onDeleteGateway={onDeleteGateway}
+            onCopyText={onCopyText}
+            onToast={onToast}
+          />
         ) : (
           <TrafficLogsTable
             logs={visitLogs}

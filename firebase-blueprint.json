@@ -111,7 +111,7 @@
         },
         "crawlerAction": {
           "type": "string",
-          "enum": ["neutral_support", "log_only"],
+          "enum": ["hide_welcome_link", "neutral_support", "log_only"],
           "description": "Action applied when non-target Geo or crawler traffic is detected."
         },
         "bubbles": {
@@ -310,6 +310,164 @@
         "timestamp"
       ]
     },
+    "Gateway": {
+      "title": "Gateway A/B Route",
+      "description": "Configuration, delivery mode, Side A/B URLs, pacing mode, and multi-slice protection rules for a ?g=<code> gateway route.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the gateway owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Internal display label for the gateway route."
+        },
+        "entryMode": {
+          "type": "string",
+          "enum": ["hosted", "php"],
+          "description": "Entry architecture: hosted platform gateway or self-hosted PHP mount."
+        },
+        "customDomain": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Optional custom domain host for ad short links."
+        },
+        "deliveryMode": {
+          "type": "string",
+          "enum": ["ssr", "iframe", "topnav", "skeleton"],
+          "description": "Deterministic Side B delivery mode."
+        },
+        "sideBUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Side B target offer or conversion URL."
+        },
+        "onBlock": {
+          "type": "string",
+          "enum": ["side_a", "404"],
+          "description": "Action when a visitor fails protection rules or pacing is in review mode."
+        },
+        "sideAUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "A-side safe URL when onBlock is side_a."
+        },
+        "autoSafePage": {
+          "type": "boolean",
+          "description": "Render auto-generated compliant utility app page instead of redirecting to sideAUrl."
+        },
+        "oneClickProtection": {
+          "type": "boolean",
+          "description": "Recommended protection preset toggle."
+        },
+        "enableRules": {
+          "type": "boolean",
+          "description": "Whether multi-slice protection rules are enforced."
+        },
+        "geoListMode": {
+          "type": "string",
+          "enum": ["allow", "block"],
+          "description": "Geo filtering list mode."
+        },
+        "countries": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Comma-separated ISO country codes."
+        },
+        "languages": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Comma-separated browser language allow-list prefixes."
+        },
+        "allowedOs": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Comma-separated allowed operating systems."
+        },
+        "deviceFilter": {
+          "type": "string",
+          "enum": ["all", "mobile_only", "desktop_only"],
+          "description": "Device form factor restriction."
+        },
+        "guardProxy": {
+          "type": "boolean",
+          "description": "Block VPN / proxy / Tor exit nodes."
+        },
+        "guardReferrer": {
+          "type": "boolean",
+          "description": "Require valid social ad referrer or fbclid."
+        },
+        "guardMetaBot": {
+          "type": "boolean",
+          "description": "Route Meta/Facebook/Google review crawlers to Side A."
+        },
+        "guardHeadless": {
+          "type": "boolean",
+          "description": "Block headless browsers and automated spiders."
+        },
+        "guardEmulator": {
+          "type": "boolean",
+          "description": "Detect simulator and WebDriver flags."
+        },
+        "guardDatacenter": {
+          "type": "boolean",
+          "description": "Route cloud/datacenter ASNs to Side A."
+        },
+        "pacingState": {
+          "type": "string",
+          "enum": ["promote", "review"],
+          "description": "Pacing switch: promote runs active A/B rules, review forces all traffic to Side A."
+        },
+        "hits": {
+          "type": "number",
+          "description": "Total gateway hits."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "entryMode",
+        "customDomain",
+        "deliveryMode",
+        "sideBUrl",
+        "onBlock",
+        "sideAUrl",
+        "autoSafePage",
+        "oneClickProtection",
+        "enableRules",
+        "geoListMode",
+        "countries",
+        "languages",
+        "allowedOs",
+        "deviceFilter",
+        "guardProxy",
+        "guardReferrer",
+        "guardMetaBot",
+        "guardHeadless",
+        "guardEmulator",
+        "guardDatacenter",
+        "pacingState",
+        "hits",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
     "AdminUser": {
       "title": "Admin Record",
       "description": "Explicitly provisioned admin user document.",
@@ -332,9 +490,13 @@
       "schema": { "$ref": "#/entities/Campaign" },
       "description": "Publicly readable support link configurations (single-doc get) with owner-restricted list/edit/delete and strict counter-only public increments."
     },
+    "/gateways/{gatewayCode}": {
+      "schema": { "$ref": "#/entities/Gateway" },
+      "description": "Publicly readable gateway A/B routes (single-doc get) with owner-restricted list/edit/delete and strict hit counter increment."
+    },
     "/visit_logs/{logId}": {
       "schema": { "$ref": "#/entities/VisitLog" },
-      "description": "Visitor and crawler telemetry logs readable only by the campaign owner or admin."
+      "description": "Visitor and crawler telemetry logs readable only by the campaign or gateway owner or admin."
     },
     "/click_logs/{clickId}": {
       "schema": { "$ref": "#/entities/ClickLog" },

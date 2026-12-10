@@ -18,6 +18,7 @@ interface CustomerSupportViewProps {
   campaign: Campaign;
   attribution: MetaAttribution;
   isPreviewMode: boolean;
+  isCrawlerShielded?: boolean;
   onExitPreview?: () => void;
   onCtaClick: (e: React.MouseEvent<HTMLAnchorElement>) => void;
   onNotify?: (msg: string) => void;
@@ -34,9 +35,11 @@ export const CustomerSupportView: React.FC<CustomerSupportViewProps> = ({
   campaign,
   attribution,
   isPreviewMode,
+  isCrawlerShielded = false,
   onExitPreview,
   onCtaClick,
 }) => {
+  const shielded = Boolean(isCrawlerShielded && !isPreviewMode);
   const [messages, setMessages] = useState<RenderedMessage[]>([]);
   const [isTyping, setIsTyping] = useState(false);
   const [quickInput, setQuickInput] = useState('');
@@ -55,10 +58,11 @@ export const CustomerSupportView: React.FC<CustomerSupportViewProps> = ({
 
   useEffect(() => {
     const timers: number[] = [];
-    const bubbles =
-      Array.isArray(campaign.bubbles) && campaign.bubbles.length > 0
-        ? campaign.bubbles
-        : [{ text: 'Hello. How may I help you?', includeLink: false }];
+    const bubbles = shielded
+      ? [{ text: 'Hello. How may I help you today?', includeLink: false }]
+      : Array.isArray(campaign.bubbles) && campaign.bubbles.length > 0
+      ? campaign.bubbles
+      : [{ text: 'Hello. How may I help you?', includeLink: false }];
 
     setMessages([]);
     setIsTyping(false);
@@ -82,7 +86,7 @@ export const CustomerSupportView: React.FC<CustomerSupportViewProps> = ({
             id: `agent-init-${index}-${Date.now()}`,
             sender: 'agent',
             text: b.text,
-            includeLink: b.includeLink,
+            includeLink: !shielded && Boolean(b.includeLink),
           },
         ]);
       }, delayAccumulator);
@@ -94,7 +98,7 @@ export const CustomerSupportView: React.FC<CustomerSupportViewProps> = ({
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
     };
-  }, [campaign.id, campaign.bubbles, replayTrigger]);
+  }, [campaign.id, campaign.bubbles, replayTrigger, shielded]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -115,9 +119,11 @@ export const CustomerSupportView: React.FC<CustomerSupportViewProps> = ({
       setIsTyping(true);
       window.setTimeout(() => {
         setIsTyping(false);
-        const reply = `Thank you for reaching out! Please tap the "${
-          campaign.ctaLabel || 'Get App'
-        }" button below to continue with our specialist.`;
+        const reply = shielded
+          ? 'Thank you for your message. A support agent will review your inquiry shortly.'
+          : `Thank you for reaching out! Please tap the "${
+              campaign.ctaLabel || 'Get App'
+            }" button below to continue with our specialist.`;
         setMessages((prev) => [
           ...prev,
           { id: `agent-reply-${Date.now()}`, sender: 'agent', text: reply },
@@ -277,7 +283,8 @@ export const CustomerSupportView: React.FC<CustomerSupportViewProps> = ({
                     </div>
                     <div className="bg-white rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-[13px] text-slate-800 border border-slate-200/70 leading-relaxed max-w-[85%]">
                       <div className="whitespace-pre-line">{msg.text}</div>
-                      {msg.includeLink &&
+                      {!shielded &&
+                        msg.includeLink &&
                         campaign.redirectUrl &&
                         campaign.redirectUrl !== '#' && (
                           <div className="mt-1.5">
@@ -325,31 +332,44 @@ export const CustomerSupportView: React.FC<CustomerSupportViewProps> = ({
 
             {/* Bottom Welcome & Action CTA Card */}
             <div className="p-4 pt-2 space-y-3">
-              <div className="bg-white rounded-2xl p-4 border border-slate-200/80">
-                <div className="flex items-start gap-2.5 mb-3.5">
-                  <div
-                    className="w-6 h-6 rounded-full text-white flex items-center justify-center shrink-0 mt-0.5"
+              {shielded ? (
+                <div className="bg-white rounded-2xl p-4 border border-slate-200/80">
+                  <div className="flex items-start gap-2.5">
+                    <div className="w-6 h-6 rounded-full bg-slate-700 text-white flex items-center justify-center shrink-0 mt-0.5">
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                    </div>
+                    <p className="text-[13px] text-slate-700 leading-relaxed font-medium">
+                      Welcome to our official customer support desk. Please type your inquiry below and a specialist will assist you shortly.
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-white rounded-2xl p-4 border border-slate-200/80">
+                  <div className="flex items-start gap-2.5 mb-3.5">
+                    <div
+                      className="w-6 h-6 rounded-full text-white flex items-center justify-center shrink-0 mt-0.5"
+                      style={{ backgroundColor: brandColor }}
+                    >
+                      <User className="w-3.5 h-3.5" />
+                    </div>
+                    <p className="text-[13px] text-slate-700 leading-relaxed font-medium">
+                      {campaign.welcomeCardText ||
+                        'Welcome! Tap the button below to continue with our support team.'}
+                    </p>
+                  </div>
+
+                  <a
+                    href={finalDestUrl}
+                    onClick={onCtaClick}
+                    data-fbclid={attribution.fbclid || undefined}
+                    data-fbc={attribution.fbc || undefined}
+                    className="w-full py-3 px-4 rounded-xl hover:opacity-95 active:scale-[0.99] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap"
                     style={{ backgroundColor: brandColor }}
                   >
-                    <User className="w-3.5 h-3.5" />
-                  </div>
-                  <p className="text-[13px] text-slate-700 leading-relaxed font-medium">
-                    {campaign.welcomeCardText ||
-                      'Welcome! Tap the button below to continue with our support team.'}
-                  </p>
+                    <span>{campaign.ctaLabel || 'Get App'}</span>
+                  </a>
                 </div>
-
-                <a
-                  href={finalDestUrl}
-                  onClick={onCtaClick}
-                  data-fbclid={attribution.fbclid || undefined}
-                  data-fbc={attribution.fbc || undefined}
-                  className="w-full py-3 px-4 rounded-xl hover:opacity-95 active:scale-[0.99] text-white font-semibold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer whitespace-nowrap"
-                  style={{ backgroundColor: brandColor }}
-                >
-                  <span>{campaign.ctaLabel || 'Get App'}</span>
-                </a>
-              </div>
+              )}
 
               {/* Interactive Quick Reply Input */}
               <form

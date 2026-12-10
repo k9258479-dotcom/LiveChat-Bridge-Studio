@@ -91,7 +91,7 @@ export const CampaignEditorModal: React.FC<CampaignEditorModalProps> = ({
   const [headline, setHeadline] = useState('Hello!');
   const [subtext, setSubtext] = useState('');
   const [allowedGeos, setAllowedGeos] = useState('PH');
-  const [crawlerAction, setCrawlerAction] = useState<CrawlerActionType>('neutral_support');
+  const [crawlerAction, setCrawlerAction] = useState<CrawlerActionType>('hide_welcome_link');
   const [bubbles, setBubbles] = useState<ChatBubble[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [simTick, setSimTick] = useState(0);
@@ -120,7 +120,7 @@ export const CampaignEditorModal: React.FC<CampaignEditorModalProps> = ({
       setHeadline(editingCampaign.headline || 'Hello!');
       setSubtext(editingCampaign.subtext || '');
       setAllowedGeos(editingCampaign.allowedGeos ?? 'PH');
-      setCrawlerAction(editingCampaign.crawlerAction || 'neutral_support');
+      setCrawlerAction(editingCampaign.crawlerAction || 'hide_welcome_link');
       setBubbles(
         Array.isArray(editingCampaign.bubbles) && editingCampaign.bubbles.length > 0
           ? editingCampaign.bubbles.map((b) => ({ ...b }))
@@ -139,7 +139,7 @@ export const CampaignEditorModal: React.FC<CampaignEditorModalProps> = ({
       setBrandColor('#1D5CE6');
       setRedirectUrl('https://example.com/onboarding');
       setAllowedGeos('PH');
-      setCrawlerAction('neutral_support');
+      setCrawlerAction('hide_welcome_link');
       applySafeCopy(false);
     }
   }, [isOpen, editingCampaign]);
@@ -727,10 +727,10 @@ export const CampaignEditorModal: React.FC<CampaignEditorModalProps> = ({
               </div>
             </details>
 
-            {/* 5. Geo-Filter & Crawler Telemetry Rules */}
-            <details className="bg-slate-50 border border-slate-200 rounded-2xl p-4">
+            {/* 5. Geo-Filter, Crawler Shield & Welcome Link Visibility */}
+            <details open className="bg-slate-50 border border-slate-200 rounded-2xl p-4">
               <summary className="text-xs font-bold text-slate-700 cursor-pointer">
-                5. Geo-Filter &amp; Crawler Telemetry Rules (Optional)
+                5. Geo-Filter, Crawler Shield &amp; Welcome Link Visibility
               </summary>
               <div className="mt-3 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -749,7 +749,7 @@ export const CampaignEditorModal: React.FC<CampaignEditorModalProps> = ({
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1">
-                      Non-Target / Crawler Action
+                      When Meta Crawler / Non-Target Visits
                     </label>
                     <select
                       value={crawlerAction}
@@ -758,15 +758,18 @@ export const CampaignEditorModal: React.FC<CampaignEditorModalProps> = ({
                       }
                       className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-xl"
                     >
-                      <option value="neutral_support">
-                        Serve Clean Customer Support Desk (Recommended)
+                      <option value="hide_welcome_link">
+                        Hide Welcome Card Link &amp; CTA (Recommended)
                       </option>
-                      <option value="log_only">Allow &amp; Log Telemetry Only</option>
+                      <option value="neutral_support">
+                        Serve Clean Customer Support Desk
+                      </option>
+                      <option value="log_only">Show Full Card &amp; Log Telemetry Only</option>
                     </select>
                   </div>
                 </div>
-                <p className="text-xs text-slate-500">
-                  Visitors opening this link automatically record Time, Geo Country, Device/OS, IP, ISP/Datacenter Network, Decision, and Diagnostic Reason in the Live Visitor Logs tab.
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  When <strong>Hide Welcome Card Link &amp; CTA</strong> is active, review crawlers and non-target visitors see only a neutral support inquiry prompt with no destination link or CTA button, while all visits record GeoIP, ISP/datacenter, and decision logs.
                 </p>
               </div>
             </details>

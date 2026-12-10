@@ -86,7 +86,7 @@ service cloud.firestore {
         data.headline is string && data.headline.size() >= 1 && data.headline.size() <= 120 &&
         data.subtext is string && data.subtext.size() <= 500 &&
         data.allowedGeos is string && data.allowedGeos.size() <= 120 &&
-        data.crawlerAction in ['neutral_support', 'log_only'] &&
+        data.crawlerAction in ['hide_welcome_link', 'neutral_support', 'log_only'] &&
         isValidBubbleList(data.bubbles) &&
         data.views is number && data.views >= 0 &&
         data.clicks is number && data.clicks >= 0 &&
@@ -123,6 +123,70 @@ service cloud.firestore {
         incoming().clicks == existing().clicks + 1 &&
         incoming().fbclidClicks == existing().fbclidClicks + 1
       );
+    }
+
+    function isValidGateway(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'entryMode', 'customDomain', 'deliveryMode',
+          'sideBUrl', 'onBlock', 'sideAUrl', 'autoSafePage', 'oneClickProtection',
+          'enableRules', 'geoListMode', 'countries', 'languages', 'allowedOs',
+          'deviceFilter', 'guardProxy', 'guardReferrer', 'guardMetaBot',
+          'guardHeadless', 'guardEmulator', 'guardDatacenter', 'pacingState',
+          'hits', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerId', 'name', 'entryMode', 'customDomain', 'deliveryMode',
+          'sideBUrl', 'onBlock', 'sideAUrl', 'autoSafePage', 'oneClickProtection',
+          'enableRules', 'geoListMode', 'countries', 'languages', 'allowedOs',
+          'deviceFilter', 'guardProxy', 'guardReferrer', 'guardMetaBot',
+          'guardHeadless', 'guardEmulator', 'guardDatacenter', 'pacingState',
+          'hits', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.ownerId) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.entryMode in ['hosted', 'php'] &&
+        data.customDomain is string && data.customDomain.size() <= 160 &&
+        data.deliveryMode in ['ssr', 'iframe', 'topnav', 'skeleton'] &&
+        data.sideBUrl is string && data.sideBUrl.size() >= 1 && data.sideBUrl.size() <= 500 &&
+        data.onBlock in ['side_a', '404'] &&
+        data.sideAUrl is string && data.sideAUrl.size() <= 500 &&
+        data.autoSafePage is bool &&
+        data.oneClickProtection is bool &&
+        data.enableRules is bool &&
+        data.geoListMode in ['allow', 'block'] &&
+        data.countries is string && data.countries.size() <= 120 &&
+        data.languages is string && data.languages.size() <= 120 &&
+        data.allowedOs is string && data.allowedOs.size() <= 80 &&
+        data.deviceFilter in ['all', 'mobile_only', 'desktop_only'] &&
+        data.guardProxy is bool &&
+        data.guardReferrer is bool &&
+        data.guardMetaBot is bool &&
+        data.guardHeadless is bool &&
+        data.guardEmulator is bool &&
+        data.guardDatacenter is bool &&
+        data.pacingState in ['promote', 'review'] &&
+        data.hits is number && data.hits >= 0 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isOwnerGatewayUpdate() {
+      return isVerifiedEmail() &&
+        (existing().ownerId == request.auth.uid || isAdmin()) &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'entryMode', 'customDomain', 'deliveryMode', 'sideBUrl',
+          'onBlock', 'sideAUrl', 'autoSafePage', 'oneClickProtection',
+          'enableRules', 'geoListMode', 'countries', 'languages', 'allowedOs',
+          'deviceFilter', 'guardProxy', 'guardReferrer', 'guardMetaBot',
+          'guardHeadless', 'guardEmulator', 'guardDatacenter', 'pacingState',
+          'updatedAt'
+        ]);
+    }
+
+    function isPublicGatewayHitIncrement() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['hits']) &&
+        incoming().hits == existing().hits + 1;
     }
 
     function isValidVisitLog(data) {
@@ -201,7 +265,34 @@ service cloud.firestore {
         (existing().ownerId == request.auth.uid || isAdmin());
     }
 
-    // Visit Telemetry Logs: public visitors can log a single visit tied to an existing campaign; only campaign owner/admin can read
+    // Gateway A/B Routes: public single-doc get for ?g=<code> routing; owner/admin list, create, edit, delete; strict public hit increment
+    match /gateways/{gatewayCode} {
+      allow get: if isValidId(gatewayCode);
+      allow list: if isVerifiedEmail() && (existing().ownerId == request.auth.uid || isAdmin());
+
+      allow create: if isVerifiedEmail() &&
+        isValidId(gatewayCode) &&
+        isValidGateway(incoming()) &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().hits == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(gatewayCode) &&
+        isValidGateway(incoming()) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          isOwnerGatewayUpdate() ||
+          isPublicGatewayHitIncrement()
+        );
+
+      allow delete: if isVerifiedEmail() &&
+        isValidId(gatewayCode) &&
+        (existing().ownerId == request.auth.uid || isAdmin());
+    }
+
+    // Visit Telemetry Logs: public visitors can log a single visit tied to an existing campaign or gateway; only owner/admin can read
     match /visit_logs/{logId} {
       allow get: if isVerifiedEmail() && isValidId(logId) && (existing().campaignOwnerId == request.auth.uid || isAdmin());
       allow list: if isVerifiedEmail() && (existing().campaignOwnerId == request.auth.uid || isAdmin());
@@ -209,8 +300,16 @@ service cloud.firestore {
       allow create: if isValidId(logId) &&
         isValidVisitLog(incoming()) &&
         incoming().timestamp == request.time &&
-        exists(/databases/$(database)/documents/campaigns/$(incoming().campaignId)) &&
-        get(/databases/$(database)/documents/campaigns/$(incoming().campaignId)).data.ownerId == incoming().campaignOwnerId;
+        (
+          (
+            exists(/databases/$(database)/documents/campaigns/$(incoming().campaignId)) &&
+            get(/databases/$(database)/documents/campaigns/$(incoming().campaignId)).data.ownerId == incoming().campaignOwnerId
+          ) ||
+          (
+            exists(/databases/$(database)/documents/gateways/$(incoming().campaignId)) &&
+            get(/databases/$(database)/documents/gateways/$(incoming().campaignId)).data.ownerId == incoming().campaignOwnerId
+          )
+        );
 
       allow update, delete: if false;
     }
