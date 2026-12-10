@@ -19,6 +19,8 @@ import { TrafficLogsTable } from './TrafficLogsTable';
 interface AdminDashboardProps {
   user: User | null;
   authReady: boolean;
+  isSigningIn: boolean;
+  authError: string | null;
   campaigns: Campaign[];
   visitLogs: VisitLog[];
   isLoadingData: boolean;
@@ -37,6 +39,8 @@ interface AdminDashboardProps {
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   user,
   authReady,
+  isSigningIn,
+  authError,
   campaigns,
   visitLogs,
   isLoadingData,
@@ -127,12 +131,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </p>
           </div>
 
+          {authError && (
+            <div
+              role="alert"
+              className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 leading-relaxed"
+            >
+              {authError}
+            </div>
+          )}
+
           <button
             type="button"
+            disabled={isSigningIn}
             onClick={onSignInGoogle}
-            className="w-full py-3 px-4 rounded-xl bg-[#1D5CE6] hover:bg-blue-700 text-white text-sm font-semibold flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
+            className="w-full py-3 px-4 rounded-xl bg-[#1D5CE6] hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-semibold flex items-center justify-center gap-2.5 transition-colors cursor-pointer"
           >
-            <span>Continue with Google</span>
+            <span>{isSigningIn ? 'Signing in...' : 'Continue with Google'}</span>
           </button>
 
           <p className="text-xs text-slate-500 text-center">

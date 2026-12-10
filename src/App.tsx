@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  browserPopupRedirectResolver,
   onAuthStateChanged,
   signInWithPopup,
   signOut,
@@ -53,6 +54,9 @@ function AppContent() {
 
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [isSigningIn, setIsSigningIn] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const signingInRef = useRef(false);
 
   // Public customer mode state (?c=<id>)
   const [publicCampaign, setPublicCampaign] = useState<Campaign | null>(null);
@@ -249,14 +253,49 @@ function AppContent() {
   }, [requestedCampaignId, authReady, user]);
 
   const handleSignInGoogle = async () => {
+    if (signingInRef.current) return;
+    signingInRef.current = true;
+    setIsSigningIn(true);
+    setAuthError(null);
+
     try {
-      await signInWithPopup(auth, googleProvider);
+      await auth.authStateReady();
+      await signInWithPopup(auth, googleProvider, browserPopupRedirectResolver);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Google sign-in failed.');
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      let message = 'Google sign-in failed. Please try again.';
+
+      if (code === 'auth/popup-blocked') {
+        message =
+          'Sign-in popup was blocked by your browser. Please allow popups for this site and try again.';
+      } else if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
+        message = 'Sign-in popup was closed before completing. Please try again.';
+      } else if (code === 'auth/web-storage-unsupported') {
+        message =
+          'Browser storage/third-party cookies appear blocked in this frame. Please enable storage/cookies or open the app directly in a new tab.';
+      } else if (code === 'auth/unauthorized-domain') {
+        message =
+          'This domain is not authorized for Google Sign-In in Firebase Authentication settings.';
+      } else if (err instanceof Error && err.message) {
+        message = err.message;
+      }
+
+      setAuthError(message);
+      showToast(message);
+    } finally {
+      signingInRef.current = false;
+      setIsSigningIn(false);
     }
   };
 
   const handleSignOut = async () => {
+    setAuthError(null);
     await signOut(auth);
     showToast('Signed out.');
   };
@@ -581,6 +620,8 @@ function AppContent() {
       <AdminDashboard
         user={user}
         authReady={authReady}
+        isSigningIn={isSigningIn}
+        authError={authError}
         campaigns={campaigns}
         visitLogs={visitLogs}
         isLoadingData={isLoadingData}
